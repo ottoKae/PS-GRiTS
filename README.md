@@ -19,7 +19,7 @@ $pilot = 'D:\Project\claude-demo\data_pipeline\PS-GRiTS\tooling\diagnostics\w16_
 
 ## 快速查看 Zarr
 
-Zarr 是主数据，不需要解压或转存 TIFF。用仓库自带的预览命令可把指定月份的前三个影像波段写成临时 PNG；PNG 只用于查看，不是归档数据：
+Zarr 是主数据，不需要解压或转存 TIFF。Global Monthly 是 Visual Basemap，`band_1/2/3` 按 R/G/B 显示，`band_4` 是 Alpha；用仓库自带的预览命令可把指定月份写成临时 PNG。PNG 只用于查看，不是归档数据：
 
 ```powershell
 $py = 'D:\Project\claude-demo\data_pipeline\PS-GRiTS\.venv\Scripts\python.exe'
@@ -27,6 +27,8 @@ $store = 'D:\PlanetScope_plot_validation\W16_007360_quad_zarr\cubes\431b62a0-eaf
 & $py tooling\preview_zarr.py --store $store --month 2025-12 `
   --output D:\PlanetScope_plot_validation\W16_007360_quad_zarr\qa\quicklook_2025-12.png
 ```
+
+默认不做拉伸，保留 Visual Basemap 的 8-bit 显示值；仅在查看分析型产品时才考虑 `--stretch percentile`。
 
 在 Python 中可直接用 `zarr.open_group(store, mode="r")` 读取 `image/band_1` 至 `image/band_4`，`time` 数组给出月份索引。Zarr v3 不一定能被 QGIS 直接打开；需要空间叠加时，建议在内存中读取样地窗口后再生成临时显示文件。
 
