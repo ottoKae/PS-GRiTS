@@ -1,0 +1,47 @@
+{
+  "extent_kind": "legacy_clip_fixture",
+  "full_quad": false,
+  "limitation": "Existing clipped files validate conversion only; raw Quad order remains untested.",
+  "new_tiff_files": [],
+  "source_assets": {
+    "image": {
+      "grid_id": "66392d4bc36db306b244",
+      "shape": [
+        4,
+        844,
+        839
+      ],
+      "source_bytes": 2434250,
+      "source_path": "global_monthly_2026_01_mosaic/572-1019_quad_clip.tif",
+      "source_sha256": "d036a84648442ba6b27117fa610cd4ec5bf0e5acf9d6bf225f40581103322a85",
+      "windows_verified": 32
+    },
+    "sourcetrace": {
+      "grid_id": "66392d4bc36db306b244",
+      "shape": [
+        1,
+        844,
+        839
+      ],
+      "source_bytes": 25244,
+      "source_path": "global_monthly_2026_01_mosaic/572-1019_provenance_raster_clip.tif",
+      "source_sha256": "288b41f89eed2ad2553674341a4c5a0ddc8fce8b6277ab990cde7d315df1749f",
+      "windows_verified": 8
+    },
+    "udm2": {
+      "grid_id": "66392d4bc36db306b244",
+      "shape": [
+        8,
+        844,
+        839
+      ],
+      "source_bytes": 329557,
+      "source_path": "global_monthly_2026_01_mosaic/572-1019_ortho_udm2_clip.tif",
+      "source_sha256": "ef6355432d2d267597f12122603b82d41ce741a635aa24b0ea196002249223b6",
+      "windows_verified": 64
+    }
+  },
+  "source_order": "071568c4-499d-40f2-a1a1-435f1d644c21",
+  "status": "verified",
+  "zarr_bytes": 1961813
+}

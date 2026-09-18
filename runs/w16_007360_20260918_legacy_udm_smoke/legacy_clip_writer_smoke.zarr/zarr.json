@@ -1,0 +1,9 @@
+{
+  "attributes": {
+    "extent_kind": "legacy_clip_fixture",
+    "full_quad": false,
+    "purpose": "W16 MemoryFile/Zarr writer verification only"
+  },
+  "zarr_format": 3,
+  "node_type": "group"
+}
