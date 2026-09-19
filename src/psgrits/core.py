@@ -5,7 +5,6 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
-import os
 import re
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -206,7 +205,8 @@ def catalog(client: PlanetClient, aois: dict[str, dict], windows: list[dict[str,
         raise ValueError("Invalid series ID")
     rows: dict[tuple[str, str, str, str], dict[str, str]] = {}
     searches = []
-    quad_hits: dict[tuple[str, str], bool] = {}
+    mosaic_pages = None
+    quad_hits: dict[tuple[str, str, str], bool] = {}
     for window in windows:
         plot_id = window["plot_id"]
         kind = window["source_kind"]
@@ -224,7 +224,9 @@ def catalog(client: PlanetClient, aois: dict[str, dict], windows: list[dict[str,
             query = {"series_id": series_id, "start": start, "end_exclusive": end}
             # Time boundaries are checked locally so mosaics spanning a boundary are retained.
             url = API + f"/basemaps/v1/series/{series_id}/mosaics/"
-            results = pages(client, "GET", url)
+            if mosaic_pages is None:
+                mosaic_pages = list(pages(client, "GET", url))
+            results = mosaic_pages
         search = {"window": window, "request": query, "pages": []}
         searches.append(search)
         for page in results:
@@ -371,7 +373,7 @@ def _raster_header(path: Path) -> dict:
 
 
 def _result_file(result: dict, filename: str) -> dict:
-    matches = [entry for entry in result.get("_links", {}).get("results", [])
+    matches = [entry for entry in ((result.get("_links") or {}).get("results") or [])
                if entry.get("name", "").replace("\\", "/").endswith("/" + filename)]
     if len(matches) != 1 or not matches[0].get("location"):
         raise RuntimeError(f"Order result missing or ambiguous: {filename}")

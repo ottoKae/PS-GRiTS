@@ -49,22 +49,26 @@ def _store_lock(path: Path):
 def _database(root: Path):
     root.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(root / "operations.sqlite", timeout=30)
-    connection.execute("PRAGMA journal_mode=WAL")
-    connection.executescript("""
-        CREATE TABLE IF NOT EXISTS components (
-            commit_key TEXT PRIMARY KEY, logical_key TEXT NOT NULL,
-            series_id TEXT NOT NULL, mosaic_id TEXT NOT NULL, quad_id TEXT NOT NULL,
-            component TEXT NOT NULL, month TEXT NOT NULL, source_sha256 TEXT NOT NULL,
-            store_path TEXT NOT NULL, group_name TEXT NOT NULL, slot INTEGER NOT NULL,
-            grid_id TEXT NOT NULL, metadata_path TEXT NOT NULL, order_id TEXT,
-            committed_utc TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS active_components (
-            logical_key TEXT PRIMARY KEY, commit_key TEXT NOT NULL,
-            FOREIGN KEY(commit_key) REFERENCES components(commit_key)
-        );
-    """)
     try:
+        # WAL initialization can fail immediately when two new connections race.
+        # ponytail: serialize setup only; use one-time migrations if setup becomes a bottleneck.
+        with _store_lock(root / "locks" / "operations_init.lock"):
+            if connection.execute("PRAGMA journal_mode").fetchone()[0] != "wal":
+                connection.execute("PRAGMA journal_mode=WAL")
+            connection.executescript("""
+                CREATE TABLE IF NOT EXISTS components (
+                    commit_key TEXT PRIMARY KEY, logical_key TEXT NOT NULL,
+                    series_id TEXT NOT NULL, mosaic_id TEXT NOT NULL, quad_id TEXT NOT NULL,
+                    component TEXT NOT NULL, month TEXT NOT NULL, source_sha256 TEXT NOT NULL,
+                    store_path TEXT NOT NULL, group_name TEXT NOT NULL, slot INTEGER NOT NULL,
+                    grid_id TEXT NOT NULL, metadata_path TEXT NOT NULL, order_id TEXT,
+                    committed_utc TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE TABLE IF NOT EXISTS active_components (
+                    logical_key TEXT PRIMARY KEY, commit_key TEXT NOT NULL,
+                    FOREIGN KEY(commit_key) REFERENCES components(commit_key)
+                );
+            """)
         yield connection
     finally:
         connection.close()
@@ -117,7 +121,7 @@ def _metadata_safe(value: str) -> str:
 
 def _fill_raster(src, root_group, component: str, slot: int, length: int, *, chunk_size: int) -> dict:
     import numpy as np
-    from zarr.codecs import BloscCodec
+    from zarr.codecs import BloscCodec, Delta
     from rasterio.windows import Window
 
     if not 1 <= chunk_size <= 2048:
@@ -130,6 +134,7 @@ def _fill_raster(src, root_group, component: str, slot: int, length: int, *, chu
     group.attrs["grid_id"] = grid_id
     group.attrs["header_schema"] = 1
     codec = BloscCodec(cname="zstd", clevel=3, shuffle="bitshuffle")
+    rgb_codec = BloscCodec(cname="zstd", clevel=3, shuffle="noshuffle")
     arrays = []
     for index in src.indexes:
         per_band = []
@@ -139,9 +144,15 @@ def _fill_raster(src, root_group, component: str, slot: int, length: int, *, chu
                 if array.shape != (length, src.height, src.width) or str(array.dtype) != str(np.dtype(dtype)):
                     raise ValueError("Zarr shape/dtype mismatch")
             else:
+                # Adjacent uint8 display pixels benefit from reversible differences.
+                predict_rgb = (component == "image" and name.startswith("band_")
+                               and np.dtype(dtype) == np.dtype("uint8")
+                               and header["bands"][index - 1]["colorinterp"] in {"red", "green", "blue"})
                 array = group.create_array(name, shape=(length, src.height, src.width),
                                            chunks=(1, min(chunk_size, src.height), min(chunk_size, src.width)),
-                                           dtype=dtype, compressors=[codec], dimension_names=["time", "y", "x"])
+                                           dtype=dtype, filters=[Delta(dtype="uint8")] if predict_rgb else [],
+                                           compressors=[rgb_codec if predict_rgb else codec],
+                                           dimension_names=["time", "y", "x"])
             per_band.append(array)
         arrays.append(per_band)
     hashes: dict[str, list[dict]] = {f"{kind}_{i}": [] for i in src.indexes for kind in ("band", "mask")}
@@ -235,9 +246,13 @@ def ingest_raster(stream, *, root: Path, product: dict, component: str,
                             db.commit()
                             return {"status": "reactivated", "commit_key": commit_key, "source_bytes": received}
                         return {"status": "reused", "commit_key": commit_key, "source_bytes": received}
-                    revision = bool(active)
+                    annual_path = stem / (month[:4] + ".zarr")
+                    occupied = db.execute("""SELECT 1 FROM components
+                        WHERE store_path=? AND group_name=? AND slot=? LIMIT 1""",
+                        (annual_path.as_posix(), component, int(month[5:]) - 1)).fetchone()
+                    revision = bool(active or occupied)
                 relative = (Path("revisions") / product["series_id"] / grid_id / layout_id / product["quad_id"] /
-                            month / (commit_key[:20] + ".zarr")) if revision else stem / (month[:4] + ".zarr")
+                            month / (commit_key[:20] + ".zarr")) if revision else annual_path
                 slot = 0 if revision else int(month[5:]) - 1
                 length = 1 if revision else 12
                 store_path = root / relative

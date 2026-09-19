@@ -6,3 +6,19 @@ __pycache__/
 .ruff_cache/
 dist/
 build/
+
+# Local data, experiments and credentials; compact evidence lives in docs/evidence/.
+.tmp/
+.test-tmp/
+.env
+.env.*
+*.zarr/
+*.tif
+*.tiff
+*.sqlite
+*.sqlite-*
+/runs/
+/tooling/diagnostics/
+/config/fc001_phase*/
+# Superseded dated plans stay available locally; README and docs/storage.md are current.
+/docs/*202609*.md

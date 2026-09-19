@@ -43,14 +43,6 @@ def _small_asset(url: str, entry: dict, *, limit: int = 16 * 1024 * 1024) -> byt
     return data
 
 
-def _find_result(order: dict, path: str) -> str:
-    entries = (order.get("_links") or {}).get("results") or []
-    matches = [item for item in entries if item.get("name", "").replace("\\", "/").endswith("/" + path)]
-    if len(matches) != 1 or not matches[0].get("location"):
-        raise RuntimeError(f"Order result missing or ambiguous: {path}")
-    return matches[0]["location"]
-
-
 def _order_ready(client, request: dict, folder: Path, poll_seconds: int, max_wait_seconds: int,
                  acknowledge_http_400: bool = False) -> dict:
     receipt_path = folder / "receipt.json"
@@ -91,7 +83,7 @@ def _order_ready(client, request: dict, folder: Path, poll_seconds: int, max_wai
         time.sleep(poll_seconds)
 
 
-def _manifest(client, order: dict, folder: Path) -> dict:
+def _manifest(order: dict, folder: Path) -> dict:
     path = folder / "manifest.json"
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
@@ -150,7 +142,7 @@ def run_batch(client, *, batch: dict, series_id: str, root: Path,
     order = _order_ready(client, request, folder, poll_seconds, max_wait_seconds,
                          acknowledge_http_400=acknowledge_http_400)
     order_ready_seconds = time.monotonic() - start
-    manifest = _manifest(client, order, folder)
+    manifest = _manifest(order, folder)
     if any(str(entry.get("path", "")).lower().endswith((".msk", ".aux.xml")) for entry in manifest["files"]):
         raise ValueError("External raster mask/auxiliary sidecar requires explicit in-memory association")
     products = {(p["mosaic_id"], quad):
@@ -172,7 +164,7 @@ def run_batch(client, *, batch: dict, series_id: str, root: Path,
             if _existing_verified(root, product, kind, entry):
                 counts["reused"] += 1
                 continue
-            location = _find_result(order, path)
+            location = _result_file(order, path)["location"]
             try:
                 result = ingest_url(location, root=root, product=product, component=kind,
                                     manifest_entry=entry, order_id=order["id"],
@@ -181,7 +173,7 @@ def run_batch(client, *, batch: dict, series_id: str, root: Path,
                 if error.code not in {401, 403}:
                     raise
                 order = client.json("GET", API + f"/compute/ops/orders/v2/{order['id']}")
-                location = _find_result(order, path)
+                location = _result_file(order, path)["location"]
                 result = ingest_url(location, root=root, product=product, component=kind,
                                     manifest_entry=entry, order_id=order["id"],
                                     max_asset_bytes=max_asset_bytes, chunk_size=chunk_size)
@@ -196,7 +188,7 @@ def run_batch(client, *, batch: dict, series_id: str, root: Path,
                               all(hashlib.new(algorithm, existing).hexdigest().lower() == digests[algorithm].lower()
                                   for algorithm in ("sha256", "md5") if digests.get(algorithm)))
             if not valid_existing:
-                data = _small_asset(_find_result(order, path), entry)
+                data = _small_asset(_result_file(order, path)["location"], entry)
                 received_bytes += len(data)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 temp = target.with_name(target.name + ".new")
