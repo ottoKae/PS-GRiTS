@@ -182,6 +182,46 @@ def main(argv: list[str] | None = None) -> int:
     delivery.add_argument("--poll-seconds", type=int, default=15)
     delivery.add_argument("--max-wait-seconds", type=int, default=3600)
     delivery.add_argument("--execute", action="store_true", help="Actually submit the selected orders")
+    scene_plan = sub.add_parser("scene-plan", help="Freeze a deduplicated PSScene plan without ordering")
+    scene_plan.add_argument("--candidates", type=Path, required=True)
+    scene_plan.add_argument("--windows", type=Path, required=True)
+    scene_plan.add_argument("--aois", type=Path, required=True)
+    scene_plan.add_argument("--output", type=Path, required=True)
+    scene_plan.add_argument("--profile", choices=("sr8", "sr4", "visual"), default="sr8")
+    scene_plan.add_argument("--extent-mode", choices=("full_scene",), default="full_scene")
+    scene_plan.add_argument("--budget-gib", type=float, required=True,
+                            help="Persistent response-body budget for this frozen plan")
+    scene_plan.add_argument("--max-asset-mib", type=int, default=4096)
+    scene_plan.add_argument("--min-free-gib", type=int, default=100)
+    scene_fetch = sub.add_parser("scene-fetch", help="Preview or execute one frozen PSScene batch")
+    scene_fetch.add_argument("--plan", type=Path, required=True)
+    scene_fetch.add_argument("--output", type=Path, required=True)
+    scene_fetch.add_argument("--max-items", type=int, default=16)
+    scene_fetch.add_argument("--poll-seconds", type=int, default=15)
+    scene_fetch.add_argument("--max-wait-seconds", type=int, default=3600)
+    scene_fetch.add_argument("--execute", action="store_true")
+    scene_status = sub.add_parser("scene-status", help="Show plan-scoped PSScene completion")
+    scene_status.add_argument("--plan-id", required=True)
+    scene_status.add_argument("--output", type=Path, required=True)
+    scene_index = sub.add_parser("scene-index", help="Publish an archive-wide PSScene Parquet snapshot")
+    scene_index.add_argument("--output", type=Path, required=True)
+    scene_verify = sub.add_parser("scene-verify", help="Verify one PSScene plan and its immutable files")
+    scene_verify.add_argument("--plan-id", required=True)
+    scene_verify.add_argument("--output", type=Path, required=True)
+    scene_verify.add_argument("--snapshot")
+    scene_verify.add_argument("--report", type=Path, required=True)
+    scene_preview = sub.add_parser("scene-preview", help="Render one archived PSScene asset")
+    scene_preview.add_argument("--asset-id", required=True)
+    scene_preview.add_argument("--output-root", type=Path, required=True)
+    scene_preview.add_argument("--output", type=Path, required=True)
+    scene_preview.add_argument("--snapshot")
+    scene_preview.add_argument("--stretch", choices=("none", "p2-p98"), default="none")
+    scene_preview.add_argument("--max-size", type=int, default=2048)
+    scene_audit = sub.add_parser("scene-audit", help="Compute plan-scoped plot-local UDM2 quality")
+    scene_audit.add_argument("--plan-id", required=True)
+    scene_audit.add_argument("--research-polygons", type=Path, required=True)
+    scene_audit.add_argument("--output", type=Path, required=True)
+    scene_audit.add_argument("--snapshot")
     quad_plan = sub.add_parser("quad-plan", help="Catalog complete quads and group monthly mosaics without ordering")
     quad_plan.add_argument("--candidates", type=Path, required=True)
     quad_plan.add_argument("--aois", type=Path, required=True)
@@ -205,13 +245,19 @@ def main(argv: list[str] | None = None) -> int:
     quad_run.add_argument("--execute", action="store_true", help="Submit orders and ingest their assets")
     quad_run.add_argument("--acknowledge-http-400", action="store_true",
                           help="Retry a no-ID submitting receipt only when its previous POST was confirmed HTTP 400")
-    quad_fetch = sub.add_parser("quad-fetch", help="Fetch multi-month full Quad imagery directly into Zarr")
+    quad_fetch = sub.add_parser("quad-fetch", help="Fetch full Quad imagery as Zarr pixels or original COG files")
     quad_fetch.add_argument("--plan", type=Path, required=True)
     quad_fetch.add_argument("--output", type=Path, required=True)
     quad_fetch.add_argument("--max-batches", type=int, default=1)
     quad_fetch.add_argument("--workers", type=int, choices=range(1, 5), default=2)
     quad_fetch.add_argument("--max-asset-mib", type=int, default=512)
     quad_fetch.add_argument("--chunk-size", type=int, default=512)
+    quad_fetch.add_argument("--format", choices=("zarr", "cog"), default="zarr",
+                            help="zarr: native pixels (default); cog: exact source TIFF bytes in a separate root")
+    quad_fetch.add_argument("--zarr-layout", choices=("b0", "legacy"), default="b0",
+                            help="B0 preserves source JPEG chunks in Smonth shards; legacy uses Delta+Zstd")
+    quad_fetch.add_argument("--min-free-gib", type=int, default=100,
+                            help="Minimum disk space retained by transfers in GiB (default 100)")
     quad_fetch.add_argument("--refresh", action="store_true", help="Re-fetch already archived source imagery")
     quad_fetch.add_argument("--execute", action="store_true")
     quad_status = sub.add_parser("quad-status", help="Show committed Zarr components")
@@ -224,12 +270,92 @@ def main(argv: list[str] | None = None) -> int:
     quad_audit.add_argument("--research-polygons", type=Path, required=True)
     quad_audit.add_argument("--output", type=Path, required=True)
     quad_audit.add_argument("--report", type=Path, required=True)
+    canary_report = sub.add_parser("quad-stage-report", help="Report frozen-canary source states and promotion eligibility")
+    canary_report.add_argument("--plan", type=Path, required=True)
+    canary_report.add_argument("--output", type=Path, required=True)
+    canary_report.add_argument("--report", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "series":
             return _series(args)
         if args.command == "catalog":
             return _catalog(args)
+        if args.command == "scene-plan":
+            from .scene_archive import build_plan
+            budget_bytes = int(args.budget_gib * 2**30)
+            plan, path = build_plan(candidates=args.candidates, windows=args.windows, aois=args.aois,
+                                    root=args.output, profile=args.profile, extent_mode=args.extent_mode,
+                                    budget_bytes=budget_bytes,
+                                    max_asset_bytes=args.max_asset_mib * 2**20,
+                                    min_free_gib=args.min_free_gib)
+            print(json.dumps({"plan_id": plan["plan_id"], "profile": plan["profile"],
+                              "selected_scenes": len(plan["selected_scene_ids"]),
+                              "plan": str(path), "orders_submitted": 0}, ensure_ascii=False))
+            return 0
+        if args.command == "scene-fetch":
+            from .scene_archive import SceneArchive
+            from .scene_orders import fetch_plan
+            if args.max_items < 1 or args.poll_seconds < 1 or args.max_wait_seconds < 1:
+                raise ValueError("Scene item and time limits must be positive")
+            plan = json.loads(args.plan.read_text(encoding="utf-8"))
+            archive = SceneArchive(args.output)
+            result = fetch_plan(_client() if args.execute else None, archive=archive, plan=plan,
+                                max_items=args.max_items, poll_seconds=args.poll_seconds,
+                                max_wait_seconds=args.max_wait_seconds, execute=args.execute)
+            if args.execute:
+                from .scene_index import publish_snapshot
+                result["snapshot"] = publish_snapshot(archive).name
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
+        if args.command == "scene-status":
+            from .scene_archive import SceneArchive
+            print(json.dumps(SceneArchive(args.output).status(args.plan_id), ensure_ascii=False, indent=2))
+            return 0
+        if args.command == "scene-index":
+            from .scene_archive import SceneArchive
+            from .scene_index import publish_snapshot
+            snapshot_path = publish_snapshot(SceneArchive(args.output))
+            print(f"Published Scenes snapshot: {snapshot_path}")
+            return 0
+        if args.command == "scene-verify":
+            from .scene_archive import SceneArchive
+            from .scene_verify import verify_plan
+            report = verify_plan(SceneArchive(args.output), args.plan_id, snapshot=args.snapshot)
+            write_json(args.report, report)
+            print(json.dumps({key: report[key] for key in
+                              ("plan_id", "complete", "verified_asset_files", "corrupt_asset_files",
+                               "snapshot", "accepted")}, ensure_ascii=False))
+            return 0 if report["accepted"] else 1
+        if args.command == "scene-preview":
+            from .scene_preview import render_preview
+            result = render_preview(root=args.output_root, asset_id=args.asset_id, output=args.output,
+                                    snapshot=args.snapshot, stretch=args.stretch, max_size=args.max_size)
+            print(json.dumps(result, ensure_ascii=False))
+            return 0
+        if args.command == "scene-audit":
+            from .scene_archive import SceneArchive, file_sha256
+            from .scene_index import publish_snapshot
+            from .scene_quality import audit_observation, load_research_polygons
+            from .scene_reader import resolve_scene_assets
+            archive = SceneArchive(args.output)
+            plan = archive.plan(args.plan_id)
+            polygons = load_research_polygons(args.research_polygons)
+            plan_geometry_version = plan["source_hashes"]["aois"][:16]
+            research_geometry_version = file_sha256(args.research_polygons)[:16]
+            rows = []
+            for plot_id, polygon in polygons.items():
+                observations = resolve_scene_assets(
+                    args.output, plot_id, "1900-01-01T00:00:00Z", "2200-01-01T00:00:00Z",
+                    plan["profile"], plan_id=args.plan_id, input_id=plan["input_id"],
+                    geometry_version=plan_geometry_version, snapshot=args.snapshot)
+                for observation in observations:
+                    rows.append(audit_observation(
+                        archive=archive, input_id=plan["input_id"], plot_id=plot_id,
+                        geometry_version=research_geometry_version, observation=observation,
+                        geometry=polygon["geometry"], geometry_crs="OGC:CRS84", snapshot=args.snapshot))
+            snapshot_path = publish_snapshot(archive)
+            print(json.dumps({"quality_rows": len(rows), "snapshot": snapshot_path.name}, ensure_ascii=False))
+            return 0
         if args.command == "quad-plan":
             from .quads import plan_quads, save_plan
             from .quad_orders import completed_quad_months
@@ -299,8 +425,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "quad-fetch":
             from .quads import load_plan
             from .direct_quads import fetch_quad
+            from .cog_quads import fetch_cog
+            from .resource_guard import TransferBudget
             if args.max_batches < 1 or args.max_asset_mib < 1 or not 1 <= args.chunk_size <= 2048:
                 raise ValueError("Batch, asset and chunk limits must be positive")
+            if args.format == "cog" and args.refresh:
+                raise ValueError("COG refresh requires a new output root; do not use --refresh")
+            if args.min_free_gib < 1:
+                raise ValueError("--min-free-gib must be a positive integer")
             plan = load_plan(args.plan)
             selected = [(p["mosaic_id"], quad) for batch in plan["batches"][:args.max_batches]
                         for p in batch["products"] for quad in p["quad_ids"]]
@@ -311,30 +443,60 @@ def main(argv: list[str] | None = None) -> int:
                 print("All selected Quad images are already archived.")
                 return 0
             if not args.execute:
-                print("Preview only. Add --execute for direct Basemaps API transfer into Zarr.")
+                print(f"Preview only. Add --execute for direct Basemaps API transfer as {args.format}.")
                 return 0
             _client()  # Check credentials before starting workers.
+            budget = TransferBudget.from_plan(args.output, plan) if args.format == "zarr" else None
+            pacer = _RequestPacer()
             def transfer(key):
-                return fetch_quad(_client(), product=by_key[key], root=args.output,
-                                  refresh=args.refresh, max_asset_bytes=args.max_asset_mib * 1024 * 1024,
-                                  chunk_size=args.chunk_size)
-            with ThreadPoolExecutor(max_workers=args.workers) as pool:
-                for future in as_completed([pool.submit(transfer, key) for key in selected]):
-                    result = future.result()
-                    print(f"{result['month']} {result['quad_id']}: {result['status']} "
-                          f"{result['source_bytes']} bytes", flush=True)
+                worker_client = _client(before_request=pacer)
+                product = by_key[key]
+                try:
+                    if args.format == "cog":
+                        return fetch_cog(worker_client, product=product, root=args.output,
+                                         refresh=args.refresh, max_asset_bytes=args.max_asset_mib * 1024 * 1024,
+                                         min_free_gib=args.min_free_gib)
+                    return fetch_quad(worker_client, product=product, root=args.output,
+                                      refresh=args.refresh, max_asset_bytes=args.max_asset_mib * 1024 * 1024,
+                                      chunk_size=args.chunk_size, archive_format=args.zarr_layout,
+                                      min_free_gib=args.min_free_gib, budget=budget)
+                except Exception as exc:
+                    print(f"Failed {product['month']} {product['quad_id']} ({product['mosaic_id']}): "
+                          f"{type(exc).__name__}", file=sys.stderr, flush=True)
+                    raise
+            try:
+                with ThreadPoolExecutor(max_workers=args.workers) as pool:
+                    try:
+                        for future in as_completed([pool.submit(transfer, key) for key in selected]):
+                            result = future.result()
+                            print(f"{result['month']} {result['quad_id']}: {result['status']} "
+                                  f"{result['source_bytes']} bytes", flush=True)
+                    except BaseException:
+                        # Cancel queued work on errors or Ctrl+C. Context exit waits only
+                        # for transfers already running, whose completed files remain valid.
+                        pool.shutdown(wait=False, cancel_futures=True)
+                        raise
+            finally:
+                if budget is not None:
+                    budget.write_report(args.output / "qa" / "resource_guard_report.json")
             return 0
         if args.command == "quad-status":
             from .cube import active_components
-            entries = active_components(args.output)
+            from .b0_archive import active_representations
+            legacy = [{**row, "archive_format": "legacy", "identity": row["commit_key"]}
+                      for row in active_components(args.output)]
+            b0 = [{**row, "archive_format": "b0", "identity": row["representation_id"]}
+                  for row in active_representations(args.output)]
+            entries = legacy + b0
             print(json.dumps({"active_components": len(entries), "entries": [
                 {key: row[key] for key in ("series_id", "mosaic_id", "quad_id", "month",
-                                          "component", "store_path", "slot", "commit_key")}
+                                          "component", "store_path", "slot", "archive_format", "identity")}
                 for row in entries]}, ensure_ascii=False, indent=2))
             return 0
         if args.command == "quad-verify":
             from .cube import verify_active_components
-            records = verify_active_components(args.output)
+            from .b0_archive import verify_active_representations
+            records = verify_active_components(args.output) + verify_active_representations(args.output)
             write_json(args.report, {"records": records, "verified": sum(r["status"] == "verified" for r in records),
                                      "corrupt": sum(r["status"] == "corrupt" for r in records)})
             print(f"Verified {sum(r['status'] == 'verified' for r in records)}/{len(records)} components: {args.report}")
@@ -346,10 +508,18 @@ def main(argv: list[str] | None = None) -> int:
                                    research_polygons=args.research_polygons, report=args.report)
             print(f"Audited {len(rows)} plot-months: {args.report}")
             return 0
+        if args.command == "quad-stage-report":
+            from .canary import stage_report
+            from .quads import load_plan
+            result = stage_report(root=args.output, plan=load_plan(args.plan), report=args.report)
+            print(json.dumps({key: result[key] for key in
+                              ("expected", "passed", "blocked", "failed", "pending", "promotion_eligible")},
+                             ensure_ascii=False))
+            return 0 if result["promotion_eligible"] else 1
         if args.max_orders < 1 or args.poll_seconds < 1 or args.max_wait_seconds < 1:
             raise ValueError("Order and time limits must be positive")
         return _download(args)
-    except (ValueError, RuntimeError, TimeoutError, FileExistsError, OSError) as exc:
+    except (KeyError, ValueError, RuntimeError, TimeoutError, FileExistsError, OSError) as exc:
         print(f"psgrits: {exc}", file=sys.stderr)
         return 1
 

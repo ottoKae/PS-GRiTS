@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "stage_id": "P5B-1000-20260920-01",
+  "state": "frozen_pending_execution_approval",
+  "frozen_at": "2026-09-20T21:56:38.8872998+08:00",
+  "scope": {
+    "series_id": "431b62a0-eaf9-45e7-acf1-d58278176d52",
+    "source_unit": "series_id|mosaic_id|quad_id|month",
+    "catalog_source_count": 25826,
+    "qualified_reused_n0": 112,
+    "new_source_count": 888,
+    "cumulative_target": 1000,
+    "qualified_total_if_all_new_pass": 1000,
+    "existing_qualification_counts": {
+      "reused_qualified_p5a": 64,
+      "reused_qualified_confirm48": 48
+    },
+    "new_source_era_quotas": {
+      "2016": 130,
+      "2017_transition": 109,
+      "2018_2020": 224,
+      "2021_2023": 226,
+      "2024_2026": 199
+    },
+    "local_batch_size": 32,
+    "local_batch_count": 28,
+    "cloud_filter": "none"
+  },
+  "resources": {
+    "hard_new_receive_budget_bytes": 59592671232,
+    "hard_new_receive_budget_gib": 55.5,
+    "known_qualified_source_count_for_estimate": 112,
+    "known_source_size_median_bytes": 15379180,
+    "known_source_size_p95_bytes": 21760553,
+    "estimated_new_success_bytes_at_median": 13656711840,
+    "estimated_new_success_bytes_at_p95": 19323371064,
+    "max_asset_mib": 64,
+    "workers": 1,
+    "min_free_gib": 100,
+    "budget_includes_failed_interrupted_retried_bytes": true
+  },
+  "storage": {
+    "output_root": "D:\\PlanetScope_plot_validation\\PSB0_p5b_1000_20260920\\archive",
+    "budget_ledger": "D:\\PlanetScope_plot_validation\\PSB0_p5b_1000_20260920\\archive\\resource_budget.sqlite",
+    "stage_report_root": "D:\\PlanetScope_plot_validation\\PSB0_p5b_1000_20260920\\archive\\qa"
+  },
+  "frozen_b0_config": {
+    "path": "D:\\PlanetScope_plot_validation\\PSGRiTS_zarr_ab\\b0_sharding_20260920_v3\\freeze\\frozen_config.json",
+    "file_sha256": "b82df6a629fd5fd081587baac3eb4c190c98ea2b29d7d7396886d337896c50de",
+    "config_sha256": "d174f6a277a0d6fb85593b69b465e53b77a0a2c1d96e7368a8e3c4ef42ec3172",
+    "layout": "Smonth",
+    "process_index_cache_bytes": 67108864
+  },
+  "identities": {
+    "quad_plan_identity_sha256": "befabd458873f313a2d7de8473542100256dc3fa016d6e56a265ad4a281deedc",
+    "quad_plan_file_sha256": "72d6274e65e110455e875e94fcfc1d5b1fa3aaf449cf3d515f0528eab3ec6e27",
+    "source_inventory_sha256": "be35557ca7a8c99329db5ff9f27666bddb68ff1dd9252860934fdc8a0ec58494",
+    "environment_sha256": "e5c8fc67d5d45029f4edbb6e9af9fc4ee830570cd9130f3f7573506852b2cc8e",
+    "source_snapshot_sha256": "1d67b6138ff42c89e172b02c915b6d0503878b75025883439c4d20070b75fb1d"
+  },
+  "evidence_files": {
+    "tooling\\diagnostics\\full_cog_20260919\\quad_plan.json": "e5d27fe74b08ad5434ae9cfd2ac08fffa7e1591a98e065a795742ce2ce90733d",
+    "D:\\PlanetScope_plot_validation\\PSB0_canary_64_20260920\\archive\\qa\\canary_stage_report.json": "56ce7562275cebeced58f6649053ca0a9bb62870c512ca4b64f82d0cd44959e9",
+    "D:\\PlanetScope_plot_validation\\PSB0_canary_64_20260920\\archive\\qa\\p5a_supplemental_report.json": "3d3ce155431db8b5a7528cd4547571f239b01dad1d14047fda2161be74e3d7a0",
+    "D:\\PlanetScope_plot_validation\\PSGRiTS_zarr_ab\\confirm_48_20260920_v1\\source_manifest.json": "dfc70fa19cf0893b3629bc0b76413ddc919968c76b1721b6a9eabdb7210a73ca",
+    "D:\\PlanetScope_plot_validation\\PSGRiTS_zarr_ab\\confirm_48_20260920_v1\\decision.json": "617305707746c34f8059e23549b448f68b2f015c2ca4958a8df569751b17d55a",
+    "D:\\PlanetScope_plot_validation\\PSGRiTS_zarr_ab\\b0_sharding_20260920_v3\\freeze\\frozen_config.json": "b82df6a629fd5fd081587baac3eb4c190c98ea2b29d7d7396886d337896c50de"
+  },
+  "history_disposition": {
+    "decision_id": "P5A-HISTORICAL-BUDGET-20260920-01",
+    "status": "accepted",
+    "does_not_retroactively_approve_p5a_budget": true
+  },
+  "execution_approval": {
+    "status": "pending",
+    "approved_plan_sha256": null,
+    "approved_receive_budget_bytes": 0,
+    "note": "Freezing this plan does not authorize Planet requests."
+  },
+  "first_batch": {
+    "index": 1,
+    "batch_id": "3c1702316f0fa6073ad6",
+    "source_count": 32,
+    "hard_reservation_bytes": 2147483648
+  },
+  "execution_command": [
+    "D:\\Project\\claude-demo\\data_pipeline\\PS-GRiTS\\.venv\\Scripts\\psgrits.exe",
+    "quad-fetch",
+    "--plan",
+    "tooling\\diagnostics\\zarr_ab\\p5b_20260920\\freeze\\p5b_quad_plan.json",
+    "--output",
+    "D:\\PlanetScope_plot_validation\\PSB0_p5b_1000_20260920\\archive",
+    "--max-batches",
+    "1",
+    "--workers",
+    "1",
+    "--max-asset-mib",
+    "64",
+    "--format",
+    "zarr",
+    "--zarr-layout",
+    "b0",
+    "--min-free-gib",
+    "100",
+    "--execute"
+  ]
+}

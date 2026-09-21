@@ -1,0 +1,4 @@
+interface:
+  display_name: "PS-GRiTS Stand Downloads"
+  short_description: "Operate Basemap Zarr and PSScene TIFF downloads"
+  default_prompt: "Use $ps-grits-stand-downloads to plan or operate a bounded PS-GRiTS download and report verified coverage."

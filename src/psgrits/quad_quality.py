@@ -7,13 +7,16 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from .b0_archive import IndexCacheLocalStore, active_representations, shared_index_cache
 from .cube import active_components
 
 
 FIELDS = ("plot_id", "month", "series_id", "mosaic_ids", "quad_ids", "status",
           "coverage_fraction", "quality_known_fraction", "valid_pixels", "quality_known_pixels",
           "clear_fraction", "cloud_fraction", "cloud_shadow_fraction", "haze_fraction",
-          "snow_fraction", "unusable_fraction", "method_version")
+          "snow_fraction", "unusable_fraction", "method_version", "image_committed",
+          "image_integrity_status", "udm2_present", "quality_reason", "expected_quad_count",
+          "committed_quad_count", "quality_quad_count")
 
 
 def _read_feature_geometries(path: Path) -> dict[str, dict]:
@@ -55,6 +58,7 @@ def _window_for_geometry(native_geometry, transform, width: int, height: int):
 
 
 def _measure_quad(root: Path, image: dict, quality: dict | None, geometry: dict) -> dict:
+    import imagecodecs.zarr as imagecodecs_zarr
     import numpy as np
     import zarr
     from rasterio.features import geometry_mask
@@ -76,7 +80,13 @@ def _measure_quad(root: Path, image: dict, quality: dict | None, geometry: dict)
     window_transform_ = window_transform(Window(c0, r0, c1 - c0, r1 - r0), affine)
     inside = geometry_mask([native.__geo_interface__], out_shape=(r1 - r0, c1 - c0),
                            transform=window_transform_, invert=True)
-    image_store = zarr.open_group(str(root / image["store_path"]), mode="r")[image["component"]]
+    imagecodecs_zarr.register_codecs()
+    if image.get("archive_format") == "b0":
+        store = IndexCacheLocalStore(root / image["store_path"],
+                                     index_cache=shared_index_cache())
+        image_store = zarr.open_group(store=store, mode="r")[image["component"]]
+    else:
+        image_store = zarr.open_group(str(root / image["store_path"]), mode="r")[image["component"]]
     region = (image["slot"], slice(r0, r1), slice(c0, c1))
     alpha = next((band["index"] for band in info["bands"] if band["colorinterp"] == "alpha"), None)
     valid = inside & (image_store["mask_1"][region] > 0)
@@ -114,8 +124,11 @@ def audit_quad_plan(*, root: Path, plan: dict, research_polygons: Path, report: 
     from shapely.ops import unary_union
 
     features = _read_feature_geometries(research_polygons)
+    legacy = [{**entry, "archive_format": "legacy"} for entry in active_components(root)]
+    b0 = [{**entry, "archive_format": "b0", "metadata_path": entry["manifest_path"]}
+          for entry in active_representations(root)]
     active = {(entry["series_id"], entry["mosaic_id"], entry["quad_id"], entry["component"]): entry
-              for entry in active_components(root)}
+              for entry in legacy + b0}
     groups = defaultdict(list)
     for member in plan["memberships"]:
         groups[(member["plot_id"], member["month"])].append(member)
@@ -126,6 +139,7 @@ def audit_quad_plan(*, root: Path, plan: dict, research_polygons: Path, report: 
         totals = defaultdict(int)
         footprints = []
         missing_image = missing_quality = mismatch = legacy_udm = False
+        committed_quad_count = quality_quad_count = 0
         for member in members:
             key = (plan["series_id"], member["mosaic_id"], member["quad_id"])
             image = active.get((*key, "image"))
@@ -134,8 +148,11 @@ def audit_quad_plan(*, root: Path, plan: dict, research_polygons: Path, report: 
             if image is None:
                 missing_image = True
                 continue
+            committed_quad_count += 1
             if quality is None:
                 missing_quality = True
+            else:
+                quality_quad_count += 1
             measures = _measure_quad(root, image, quality, features[plot_id])
             mismatch |= bool(measures.get("incompatible_quality_grid") or measures.get("unknown_quality_schema"))
             for field, value in measures.items():
@@ -163,7 +180,18 @@ def audit_quad_plan(*, root: Path, plan: dict, research_polygons: Path, report: 
                "status": status, "coverage_fraction": round(min(1.0, coverage), 6),
                "quality_known_fraction": round(known / valid, 6) if valid else None,
                "valid_pixels": valid, "quality_known_pixels": known,
-               "method_version": "native_pixel_center_v1"}
+               "method_version": "native_pixel_center_v1",
+               "image_committed": committed_quad_count > 0,
+               "image_integrity_status": "committed" if committed_quad_count else "missing",
+               "udm2_present": quality_quad_count > 0,
+               "quality_reason": ("missing_image" if missing_image else
+                                  "legacy_udm_no_udm2" if missing_quality and legacy_udm else
+                                  "missing_udm2" if missing_quality else
+                                  "incompatible_quality_grid" if mismatch else
+                                  "no_valid_plot_pixels" if not valid else "ok"),
+               "expected_quad_count": len(members),
+               "committed_quad_count": committed_quad_count,
+               "quality_quad_count": quality_quad_count}
         for field, total in (("clear", "clear"), ("cloud", "cloud"),
                              ("cloud_shadow", "shadow"), ("haze", "haze"),
                              ("snow", "snow"), ("unusable", "unusable")):

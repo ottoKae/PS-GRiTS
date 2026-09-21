@@ -18,7 +18,8 @@ build/
 *.sqlite
 *.sqlite-*
 /runs/
-/tooling/diagnostics/
+/tooling/diagnostics/*
+!/tooling/diagnostics/zarr_ab/
 /config/fc001_phase*/
 # Superseded dated plans stay available locally; README and docs/storage.md are current.
 /docs/*202609*.md

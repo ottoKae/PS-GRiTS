@@ -8,6 +8,7 @@ import json
 import re
 import time
 from datetime import date, datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path, PurePosixPath
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse
@@ -22,6 +23,21 @@ class PlanetAPIError(RuntimeError):
         self.detail = detail
         super().__init__(f"Planet API HTTP {status_code} at {path}" +
                          (f": {detail}" if detail else ""))
+
+
+def retry_after_seconds(value: str | None, *, now: datetime | None = None) -> float | None:
+    """Parse Planet's Retry-After seconds or HTTP-date form."""
+    if not value:
+        return None
+    try:
+        return max(0.0, float(value.strip()))
+    except ValueError:
+        try:
+            target = parsedate_to_datetime(value).astimezone(timezone.utc)
+            current = now or datetime.now(timezone.utc)
+            return max(0.0, (target - current).total_seconds())
+        except (TypeError, ValueError, OverflowError):
+            return None
 
 
 COLUMNS = (
@@ -119,8 +135,9 @@ class _SafeRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
         if redirected and urlparse(newurl).hostname != "api.planet.com":
+            # Request.remove_header clears both ordinary and unredirected
+            # headers on supported Python versions.
             redirected.remove_header("Authorization")
-            redirected.remove_unredirected_header("Authorization")
         return redirected
 
 
@@ -132,6 +149,48 @@ class PlanetClient:
         self.opener = build_opener(_SafeRedirect())
         self.before_request = before_request
 
+    def _request(self, request: Request, url: str, *, json_response: bool):
+        for attempt in range(3):
+            try:
+                if self.before_request is not None:
+                    self.before_request()
+                response = self.opener.open(request, timeout=90)
+                if json_response:
+                    with response:
+                        return json.load(response)
+                return response
+            except HTTPError as exc:
+                transient = exc.code == 429 or 500 <= exc.code <= 599
+                if transient and attempt < 2:
+                    delay = retry_after_seconds(exc.headers.get("Retry-After"))
+                    time.sleep(min(120.0, delay if delay is not None else 2 ** attempt))
+                    continue
+                detail = ""
+                try:
+                    # JSON API errors are small diagnostic responses. For signed
+                    # asset URLs, leave the error body unread so it does not bypass
+                    # the Scenes response-body budget.
+                    if json_response:
+                        error = json.loads(exc.read(16 * 1024))
+                        if isinstance(error, dict):
+                            selected = {name: error[name] for name in
+                                        ("code", "message", "error", "error_hint", "error_hints",
+                                         "detail", "field", "general") if name in error}
+                            detail = json.dumps(selected, ensure_ascii=False, sort_keys=True)[:800]
+                            detail = detail.replace(self.api_key, "[redacted]")
+                            detail = re.sub(r"https?://[^\s\"<>]+", "[url]", detail)
+                except (OSError, ValueError, TypeError):
+                    pass
+                finally:
+                    exc.close()
+                raise PlanetAPIError(exc.code, urlparse(url).path, detail) from exc
+            except URLError as exc:
+                if attempt < 2:
+                    time.sleep(min(120.0, 2 ** attempt))
+                    continue
+                raise RuntimeError(f"Planet API connection failed at {urlparse(url).path}: {exc.reason}") from exc
+        raise RuntimeError("Planet request retry loop exhausted")
+
     def json(self, method: str, url: str, body: dict | None = None) -> dict:
         if urlparse(url).scheme != "https" or urlparse(url).hostname != "api.planet.com":
             raise ValueError("Authenticated requests must target https://api.planet.com")
@@ -141,30 +200,14 @@ class PlanetClient:
             "Accept": "application/json",
             "Content-Type": "application/json",
         })
-        try:
-            if self.before_request is not None:
-                self.before_request()
-            with self.opener.open(request, timeout=90) as response:
-                return json.load(response)
-        except HTTPError as exc:
-            # Keep only provider validation fields; never print the request, URL or key.
-            detail = ""
-            try:
-                error = json.loads(exc.read(16 * 1024))
-                if isinstance(error, dict):
-                    selected = {name: error[name] for name in
-                                ("code", "message", "error", "error_hint", "error_hints",
-                                 "detail", "field", "general") if name in error}
-                    detail = json.dumps(selected, ensure_ascii=False, sort_keys=True)[:800]
-                    detail = detail.replace(self.api_key, "[redacted]")
-                    detail = re.sub(r"https?://[^\s\"<>]+", "[url]", detail)
-            except (OSError, ValueError, TypeError):
-                pass
-            finally:
-                exc.close()
-            raise PlanetAPIError(exc.code, urlparse(url).path, detail) from exc
-        except URLError as exc:
-            raise RuntimeError(f"Planet API connection failed at {urlparse(url).path}: {exc.reason}") from exc
+        return self._request(request, url, json_response=True)
+
+    def open_download(self, url: str):
+        parsed = urlparse(url)
+        if parsed.scheme != "https" or not parsed.hostname:
+            raise ValueError("Basemaps Quad has no HTTPS download link")
+        headers = {"Authorization": "api-key " + self.api_key} if parsed.hostname == "api.planet.com" else {}
+        return self._request(Request(url, headers=headers), url, json_response=False)
 
 
 def pages(client: PlanetClient, method: str, url: str, body: dict | None = None):
@@ -240,9 +283,11 @@ def catalog(client: PlanetClient, aois: dict[str, dict], windows: list[dict[str,
                         continue
                     item_id = item["id"]
                     asset_names = _item_assets(item)
-                    available = "yes" if {"ortho_analytic_4b_sr", "ortho_udm2"} <= asset_names else "unknown" if not asset_names else "no"
+                    # New Scenes plans default to the complete SR8 + UDM2 bundle. Keep
+                    # broad catalog matches even when the historical item lacks SR8.
+                    available = "yes" if {"ortho_analytic_8b_sr", "ortho_udm2"} <= asset_names else "unknown" if not asset_names else "no"
                     permissions = item.get("_permissions") or []
-                    required_permissions = {"assets.ortho_analytic_4b_sr:download", "assets.ortho_udm2:download"}
+                    required_permissions = {"assets.ortho_analytic_8b_sr:download", "assets.ortho_udm2:download"}
                     permission = "yes" if "assets:download" in permissions or required_permissions <= set(permissions) else "unknown"
                     period_start = period_end = ""
                     cloud = str(props.get("cloud_cover", ""))

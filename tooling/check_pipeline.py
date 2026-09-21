@@ -8,8 +8,13 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stdout, redirect_stderr
 from pathlib import Path
+from threading import Event
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
@@ -21,11 +26,13 @@ from rasterio.transform import from_origin
 
 import preview_zarr
 from psgrits.cube import active_components, ingest_raster, verify_active_components
+from psgrits.cog_quads import fetch_cog
+from psgrits.cli import main as cli_main
 
 
-def raster_bytes(pixels: np.ndarray) -> tuple[bytes, np.ndarray]:
+def raster_bytes(pixels: np.ndarray, driver: str = "GTiff") -> tuple[bytes, np.ndarray]:
     with MemoryFile() as memory:
-        with memory.open(driver="GTiff", width=24, height=24, count=4, dtype="uint8",
+        with memory.open(driver=driver, width=24, height=24, count=4, dtype="uint8",
                          crs="EPSG:3857", transform=from_origin(0, 24, 1, 1)) as src:
             src.colorinterp = (ColorInterp.red, ColorInterp.green, ColorInterp.blue, ColorInterp.alpha)
             src.write(pixels)
@@ -123,8 +130,77 @@ def main() -> int:
                 raise AssertionError("Analytic uint16 pixels were accepted by the Visual preview")
         assert not rejected_png.exists()
 
+        # Original-file mode preserves encoded bytes, not just decoded pixels.
+        original, _ = raster_bytes(pixels, driver="COG")
+        product = {"series_id": "OFFLINE", "mosaic_id": "M202601", "mosaic_name": "offline",
+                   "quad_id": "Q1", "month": "2026-01"}
+        def response(*args, **kwargs):
+            stream = io.BytesIO(original)
+            stream.headers = {"Content-Length": str(len(original)), "Content-Type": "image/tiff"}
+            return stream
+        client = SimpleNamespace(api_key="offline-secret", opener=SimpleNamespace(open=response),
+                                 json=lambda *args: {"id": "Q1", "_links": {
+                                     "download": "https://example.invalid/file?signature=secret"}})
+        originals = root / "originals"
+        result = fetch_cog(client, product=product, root=originals)
+        tif = originals / result["path"]
+        assert tif.read_bytes() == original
+        assert result["sha256"] == hashlib.sha256(original).hexdigest()
+        receipt = tif.with_suffix(".json")
+        assert "secret" not in receipt.read_text(encoding="utf-8")
+        with patch.object(client, "json", side_effect=AssertionError("Unnecessary API request")):
+            assert fetch_cog(client, product=product, root=originals)["status"] == "reused"
+            # Recover an interruption after the verified part and receipt exist.
+            result["state"] = "ready"
+            receipt.write_text(json.dumps(result), encoding="utf-8")
+            tif.replace(tif.with_suffix(".tif.part"))
+            assert fetch_cog(client, product=product, root=originals)["status"] == "reused"
+            assert tif.read_bytes() == original
+            tif.write_bytes(original + b"corrupt")
+            try:
+                fetch_cog(client, product=product, root=originals)
+            except RuntimeError as error:
+                assert "SHA-256/length" in str(error)
+            else:
+                raise AssertionError("A damaged original COG was reused")
+        assert tif.read_bytes() == original + b"corrupt"
+        assert not list(originals.rglob("*.part"))
+
+        # Exercise the real executor: a failed transfer must not drain 99 queued jobs.
+        plan = {"products": [{**product, "quad_id": f"Q{i:03}"} for i in range(100)],
+                "batches": [{"products": [{"mosaic_id": product["mosaic_id"],
+                                            "quad_ids": [f"Q{i:03}" for i in range(100)]}]}]}
+        for failure in (RuntimeError("offline failure"), KeyboardInterrupt()):
+            release, started = Event(), []
+            class ReleasingPool(ThreadPoolExecutor):
+                def shutdown(self, wait=True, *, cancel_futures=False):
+                    super().shutdown(wait=False, cancel_futures=cancel_futures)
+                    release.set()  # Deterministically release any already-running jobs.
+                    if wait:
+                        super().shutdown(wait=True)
+            def transfer(*args, product, **kwargs):
+                started.append(product["quad_id"])
+                if product["quad_id"] == "Q000":
+                    raise failure
+                release.wait()
+                return {**product, "status": "downloaded", "source_bytes": 1}
+            with (patch("psgrits.cli.ThreadPoolExecutor", ReleasingPool),
+                  patch("psgrits.cli._client", return_value=client),
+                  patch("psgrits.quads.load_plan", return_value=plan),
+                  patch("psgrits.cog_quads.fetch_cog", side_effect=transfer),
+                  redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO())):
+                try:
+                    result = cli_main(["quad-fetch", "--plan", "offline.json", "--format", "cog",
+                                       "--output", str(root / "queue-check"), "--execute"])
+                except KeyboardInterrupt:
+                    assert isinstance(failure, KeyboardInterrupt)
+                else:
+                    assert isinstance(failure, RuntimeError) and result == 1
+            assert 1 <= len(started) < len(plan["products"]), "Queued downloads continued after failure"
+
     print("PASS: exact RGBA/masks, backfill, resume, revisions, checksums, corruption detection, "
-          "uint16 preview refusal, no TIFF files.")
+          "uint16 preview refusal, no TIFF in Zarr mode, exact COG bytes and verified COG resume, "
+          "queued download cancellation on failure/Ctrl+C.")
     return 0
 
 

@@ -7,6 +7,7 @@ archive and is never modified.
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 
@@ -20,7 +21,13 @@ def _month_index(values, requested: str) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--store", type=Path, required=True, help="Annual image Zarr store")
+    parser.add_argument("--store", type=Path, help="Annual image Zarr store (physical-version preview)")
+    parser.add_argument("--root", type=Path, help="B0 archive root for activity-aware preview")
+    parser.add_argument("--series-id", help="Series ID used with --resolve-active")
+    parser.add_argument("--quad-id", help="Quad ID used with --resolve-active")
+    parser.add_argument("--layout-id", help="Optional B0 layout ID when resolving activity")
+    parser.add_argument("--resolve-active", action="store_true",
+                        help="Resolve the current SQLite activity pointer before reading")
     parser.add_argument("--month", required=True, help="Month in YYYY-MM form")
     parser.add_argument("--output", type=Path, required=True, help="Preview PNG path")
     parser.add_argument("--max-size", type=int, default=1024,
@@ -30,12 +37,31 @@ def main() -> int:
     args = parser.parse_args()
     if args.max_size <= 0:
         parser.error("--max-size must be positive")
+    if args.resolve_active:
+        if not (args.root and args.series_id and args.quad_id):
+            parser.error("--resolve-active requires --root, --series-id and --quad-id")
+        from psgrits.b0_archive import active_representations
+        rows = [row for row in active_representations(args.root)
+                if row["series_id"] == args.series_id and row["quad_id"] == args.quad_id
+                and row["month"] == args.month and
+                (args.layout_id is None or row["layout_id"] == args.layout_id)]
+        if len(rows) != 1:
+            parser.error(f"expected one active representation, found {len(rows)}")
+        resolved = rows[0]
+        args.store = args.root / resolved["store_path"]
+    elif args.store is None:
+        parser.error("provide --store or --resolve-active")
+    representation_id = None if not args.resolve_active else resolved["representation_id"]
 
     import numpy as np
     import rasterio
     import zarr
+    import imagecodecs.zarr as imagecodecs_zarr
+    from psgrits.b0_archive import IndexCacheLocalStore, shared_index_cache
 
-    group = zarr.open_group(str(args.store), mode="r")
+    imagecodecs_zarr.register_codecs()
+    group = zarr.open_group(store=IndexCacheLocalStore(
+        args.store, index_cache=shared_index_cache()), mode="r")
     index = _month_index(group["time"][:], args.month)
     image = group["image"]
     # Global Monthly is a Visual Basemap: band 1/2/3 are R/G/B and band 4
@@ -71,6 +97,11 @@ def main() -> int:
                        height=rgb.shape[1], count=4, dtype="uint8") as dst:
         dst.write(rgb, indexes=[1, 2, 3])
         dst.write(alpha, 4)
+    args.output.with_suffix(".json").write_text(
+        json.dumps({"month": args.month, "store": str(args.store),
+                    "representation_id": representation_id,
+                    "stretch": args.stretch}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8")
     print(f"Wrote {args.output} ({rgb.shape[2]}x{rgb.shape[1]}) for {args.month}")
     return 0
 

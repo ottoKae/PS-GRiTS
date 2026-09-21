@@ -10,7 +10,32 @@ requires-python = ">=3.12"
 
 [project.optional-dependencies]
 geo = ["rasterio>=1.4"]
-quad = ["rasterio>=1.4", "numpy>=2", "zarr>=3.4,<4", "shapely>=2.1"]
+quad = [
+    "rasterio>=1.4",
+    "numpy>=2",
+    "zarr>=3.4,<4",
+    "shapely>=2.1",
+    "tifffile>=2026.9.15",
+    "imagecodecs>=2026.8.16",
+    "google-crc32c>=1.7",
+]
+zarr-ab = [
+    "rasterio>=1.4",
+    "numpy>=2",
+    "zarr>=3.4,<4",
+    "tifffile>=2026.9.15",
+    "imagecodecs>=2026.8.16",
+    "google-crc32c>=1.7",
+    "Pillow",
+]
+scenes = [
+    "rasterio>=1.4",
+    "numpy>=2",
+    "pyarrow>=20",
+    "shapely>=2.1",
+    "pyproj>=3.7",
+    "Pillow",
+]
 
 [project.scripts]
 psgrits = "psgrits.cli:main"

@@ -1,0 +1,243 @@
+"""Parquet publication for the PSScene SQLite operations ledger."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import time
+import uuid
+from pathlib import Path
+
+from .scene_products import profile_config
+
+
+TABLES = ("scenes", "assets", "observations", "bands", "memberships", "windows", "quality")
+
+
+def _arrow():
+    try:
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+    except ImportError as exc:
+        raise RuntimeError("Scenes indexes require the 'scenes' optional dependencies") from exc
+    return pa, pq
+
+
+def _write_parquet(path: Path, rows: list[dict], schema) -> None:
+    pa, pq = _arrow()
+    table = pa.Table.from_pylist(rows, schema=schema)
+    pq.write_table(table, path, compression="zstd")
+
+
+def _schemas():
+    pa, _ = _arrow()
+    return {
+        "scenes": pa.schema([
+            ("scene_key", pa.string()), ("metadata_sha256", pa.string()),
+            ("metadata_relpath", pa.string()), ("acquired_utc", pa.string()),
+            ("published_utc", pa.string()), ("updated_utc", pa.string()),
+            ("instrument", pa.string()), ("satellite_id", pa.string()), ("strip_id", pa.string()),
+            ("scene_cloud_fraction", pa.float64()), ("is_active_metadata", pa.bool_()),
+        ]),
+        "assets": pa.schema([
+            ("asset_id", pa.string()), ("scene_key", pa.string()), ("role", pa.string()),
+            ("asset_type", pa.string()), ("processing_id", pa.string()), ("source_sha256", pa.string()),
+            ("relative_path", pa.string()), ("original_filename", pa.string()), ("media_type", pa.string()),
+            ("size_bytes", pa.int64()), ("status", pa.string()), ("integrity_status", pa.string()),
+            ("verified_utc", pa.string()), ("grid_id", pa.string()), ("crs_epsg", pa.int32()),
+            ("crs_wkt", pa.string()), ("transform_encoding", pa.string()),
+            ("transform", pa.list_(pa.float64())), ("width", pa.int32()), ("height", pa.int32()),
+            ("band_count", pa.int32()), ("header_relpath", pa.string()),
+            ("referenced_by_active_observation", pa.bool_()),
+        ]),
+        "observations": pa.schema([
+            ("observation_id", pa.string()), ("scene_key", pa.string()), ("profile", pa.string()),
+            ("observation_processing_id", pa.string()), ("image_asset_id", pa.string()),
+            ("quality_asset_id", pa.string()), ("xml_asset_id", pa.string()),
+            ("metadata_asset_id", pa.string()), ("acquired_utc", pa.string()),
+            ("is_active", pa.bool_()), ("integrity_status", pa.string()), ("committed_utc", pa.string()),
+        ]),
+        "bands": pa.schema([
+            ("asset_id", pa.string()), ("band_index", pa.int32()), ("band_name", pa.string()),
+            ("dtype", pa.string()), ("nodata", pa.float64()), ("colorinterp", pa.string()),
+        ]),
+        "memberships": pa.schema([
+            ("plan_id", pa.string()), ("candidate_snapshot_id", pa.string()),
+            ("input_id", pa.string()), ("plot_id", pa.string()), ("aoi_id", pa.string()),
+            ("geometry_version", pa.string()), ("window_id", pa.string()), ("event_id", pa.string()),
+            ("scene_key", pa.string()), ("profile", pa.string()),
+            ("observation_processing_id", pa.string()), ("selected", pa.bool_()),
+            ("selection_reason", pa.string()),
+        ]),
+        "windows": pa.schema([
+            ("plan_id", pa.string()), ("candidate_snapshot_id", pa.string()),
+            ("input_id", pa.string()), ("window_id", pa.string()), ("plot_id", pa.string()),
+            ("geometry_version", pa.string()), ("profile", pa.string()), ("event_id", pa.string()),
+            ("start_utc", pa.string()), ("end_exclusive_utc", pa.string()),
+            ("catalog_scene_count", pa.int32()), ("eligible_scene_count", pa.int32()),
+            ("selected_scene_count", pa.int32()), ("required_asset_count", pa.int32()),
+            ("verified_asset_count", pa.int32()), ("required_observation_count", pa.int32()),
+            ("committed_observation_count", pa.int32()), ("status", pa.string()), ("reason", pa.string()),
+        ]),
+        "quality": pa.schema([
+            ("qa_id", pa.string()), ("input_id", pa.string()), ("plot_id", pa.string()),
+            ("geometry_version", pa.string()), ("image_asset_id", pa.string()),
+            ("quality_asset_id", pa.string()), ("image_committed", pa.bool_()),
+            ("image_integrity_status", pa.string()), ("udm2_present", pa.bool_()),
+            ("udm_version", pa.string()), ("qa_config_hash", pa.string()),
+            ("requested_pixels", pa.int64()),
+            ("observed_pixels", pa.int64()), ("classified_pixels", pa.int64()),
+            ("valid_coverage_fraction", pa.float64()), ("quality_coverage_fraction", pa.float64()),
+            ("clear_fraction", pa.float64()), ("cloud_fraction", pa.float64()),
+            ("shadow_fraction", pa.float64()), ("haze_fraction", pa.float64()),
+            ("snow_fraction", pa.float64()), ("unusable_fraction", pa.float64()),
+            ("quality_reason", pa.string()), ("computed_utc", pa.string()),
+        ]),
+    }
+
+
+def write_plan_tables(plan_dir: Path, plan: dict) -> None:
+    """Publish the immutable plan-local membership and requested-role tables."""
+    if (plan_dir / "memberships.parquet").exists() and (plan_dir / "requested_assets.parquet").exists():
+        return
+    pa, _ = _arrow()
+    membership_schema = _schemas()["memberships"]
+    memberships = [{"plan_id": plan["plan_id"], "candidate_snapshot_id": plan["candidate_snapshot_id"],
+                    **row} for row in plan["memberships"]]
+    _write_parquet(plan_dir / "memberships.parquet", memberships, membership_schema)
+    config = profile_config(plan["profile"])
+    asset_types = {"image": config["image_asset_type"], "quality": config["quality_asset_type"],
+                   "xml": config["xml_asset_type"], "metadata": None}
+    requested = [{"plan_id": plan["plan_id"], "scene_key": f"PSScene:{scene_id}",
+                  "profile": plan["profile"], "role": role, "asset_type": asset_types[role]}
+                 for scene_id in plan["selected_scene_ids"] for role in plan["required_roles"]]
+    schema = pa.schema([("plan_id", pa.string()), ("scene_key", pa.string()),
+                        ("profile", pa.string()), ("role", pa.string()), ("asset_type", pa.string())])
+    _write_parquet(plan_dir / "requested_assets.parquet", requested, schema)
+
+
+def _rows(db, table: str) -> list[dict]:
+    return [dict(row) for row in db.execute(f"SELECT * FROM {table}")]
+
+
+def _asset_snapshot_row(row: dict, referenced_ids: set[str]) -> dict:
+    value = dict(row)
+    encoded = value.pop("transform_json", None)
+    value["transform"] = json.loads(encoded) if encoded else None
+    value["referenced_by_active_observation"] = value["asset_id"] in referenced_ids
+    return value
+
+
+def _window_rows(db) -> list[dict]:
+    windows = _rows(db, "windows")
+    assets = _rows(db, "assets")
+    observations = _rows(db, "observations")
+    verified = {(row["scene_key"], row["processing_id"], row["role"])
+                for row in assets if row["integrity_status"] == "verified"}
+    committed = {(row["scene_key"], row["profile"], row["observation_processing_id"])
+                 for row in observations
+                 if row["integrity_status"] == "verified"}
+    output = []
+    for window in windows:
+        members = [dict(row) for row in db.execute(
+            """SELECT * FROM memberships WHERE plan_id=? AND input_id=? AND window_id=?
+               AND plot_id=? AND geometry_version=? AND profile=?""", (
+                window["plan_id"], window["input_id"], window["window_id"], window["plot_id"],
+                window["geometry_version"], window["profile"]))]
+        all_scenes = {row["scene_key"] for row in members}
+        selected = {(row["scene_key"], row["observation_processing_id"])
+                    for row in members if row["selected"]}
+        required_roles = set(profile_config(window["profile"])["required_roles"])
+        verified_count = sum((scene, processing, role) in verified
+                             for scene, processing in selected for role in required_roles)
+        committed_count = sum((scene, window["profile"], processing) in committed
+                              for scene, processing in selected)
+        required_assets = len(selected) * len(required_roles)
+        if not all_scenes:
+            status, reason = "no_catalog_match", "no_catalog_match"
+        elif not selected:
+            status, reason = "not_selected", "no_candidates_selected"
+        elif verified_count == required_assets and committed_count == len(selected):
+            status, reason = "complete", None
+        elif verified_count or committed_count:
+            status, reason = "partial", "selected_requirements_incomplete"
+        else:
+            status, reason = "pending", window.get("reason")
+        output.append({**window, "catalog_scene_count": len(all_scenes),
+                       "eligible_scene_count": len(all_scenes), "selected_scene_count": len(selected),
+                       "required_asset_count": required_assets, "verified_asset_count": verified_count,
+                       "required_observation_count": len(selected),
+                       "committed_observation_count": committed_count, "status": status, "reason": reason})
+    return output
+
+
+def publish_snapshot(archive) -> Path:
+    """Publish one archive-wide, internally consistent Parquet generation."""
+    schemas = _schemas()
+    index = archive.root / "index"
+    index.mkdir(parents=True, exist_ok=True)
+    lock = index / ".publisher.lock"
+    try:
+        descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        os.close(descriptor)
+    except FileExistsError as exc:
+        raise RuntimeError("Another Scenes snapshot publisher is active") from exc
+    generation = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + "_" + uuid.uuid4().hex[:8]
+    staging = index / "snapshots" / (generation + ".writing")
+    target = index / "snapshots" / generation
+    try:
+        staging.mkdir(parents=True)
+        with archive.connect() as db:
+            plan_ids = [row[0] for row in db.execute("SELECT plan_id FROM plans ORDER BY plan_id")]
+            active_ids = {row[0] for row in db.execute("SELECT observation_id FROM active_observations")}
+            referenced_ids = {value for row in _rows(db, "observations") for value in
+                              (row["image_asset_id"], row["quality_asset_id"], row["xml_asset_id"],
+                               row["metadata_asset_id"]) if value and row["observation_id"] in active_ids}
+            table_rows = {
+                "scenes": [{**row, "is_active_metadata": bool(row["is_active_metadata"])}
+                           for row in _rows(db, "scenes")],
+                "assets": [_asset_snapshot_row(row, referenced_ids) for row in _rows(db, "assets")],
+                "observations": [{**row, "is_active": row["observation_id"] in active_ids}
+                                 for row in _rows(db, "observations")],
+                "bands": _rows(db, "bands"),
+                "memberships": [{**row, "selected": bool(row["selected"])} for row in _rows(db, "memberships")],
+                "windows": _window_rows(db),
+                "quality": [{**row, "image_committed": bool(row["image_committed"]),
+                              "udm2_present": bool(row["udm2_present"])}
+                             for row in _rows(db, "quality")],
+            }
+        hashes, counts = {}, {}
+        for name in TABLES:
+            path = staging / f"{name}.parquet"
+            _write_parquet(path, table_rows[name], schemas[name])
+            hashes[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+            counts[name] = len(table_rows[name])
+        snapshot = {"schema_version": 1, "scope": "archive", "archive_id": archive.archive["archive_id"],
+                    "generation": generation, "plan_ids": plan_ids, "table_rows": counts,
+                    "table_sha256": hashes, "published_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        (staging / "snapshot.json").write_text(json.dumps(snapshot, indent=2, sort_keys=True) + "\n",
+                                                encoding="utf-8")
+        os.replace(staging, target)
+        current = index / "CURRENT.json"
+        temp = current.with_name("CURRENT.json.part")
+        temp.write_text(json.dumps({"generation": generation}, indent=2) + "\n", encoding="utf-8")
+        os.replace(temp, current)
+        return target
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def current_snapshot(root: Path, snapshot: str | None = None) -> Path:
+    if snapshot:
+        path = root / "index" / "snapshots" / snapshot
+    else:
+        current = json.loads((root / "index" / "CURRENT.json").read_text(encoding="utf-8"))
+        path = root / "index" / "snapshots" / current["generation"]
+    if not (path / "snapshot.json").is_file():
+        raise FileNotFoundError(f"Incomplete Scenes snapshot: {path}")
+    return path
