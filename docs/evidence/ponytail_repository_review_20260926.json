@@ -1,0 +1,312 @@
+{
+  "format": "psgrits-ponytail-repository-review",
+  "date": "2026-09-26",
+  "baseline_commit": "80e95d432bc6e106c83f73914fa8cd5f72e1c6b7",
+  "baseline_includes_uncommitted_work": true,
+  "runtime_modified_by_review": false,
+  "real_orders_submitted_by_review": 0,
+  "findings": [
+    {
+      "id": "R01",
+      "priority": "P1",
+      "title": "Automatic retry of non-idempotent order POST",
+      "file": "src/psgrits/core.py",
+      "line": 168
+    },
+    {
+      "id": "R02",
+      "priority": "P1",
+      "title": "Ordinary Scene fetch accepts a changed frozen plan",
+      "file": "src/psgrits/scene_orders.py",
+      "line": 115
+    },
+    {
+      "id": "R03",
+      "priority": "P1",
+      "title": "Ordinary Scene fetch recomputes batch after partial commit",
+      "file": "src/psgrits/scene_orders.py",
+      "line": 131
+    },
+    {
+      "id": "R04",
+      "priority": "P1",
+      "title": "Source bytes uncharged after disk write failure",
+      "file": "src/psgrits/scene_archive.py",
+      "line": 409
+    },
+    {
+      "id": "R05",
+      "priority": "P2",
+      "title": "Source asset type can disagree with claimed profile",
+      "file": "src/psgrits/scene_archive.py",
+      "line": 482
+    },
+    {
+      "id": "R06",
+      "priority": "P2",
+      "title": "Missing Basemap ledger verifies as an empty archive",
+      "file": "src/psgrits/basemap_archive.py",
+      "line": 301
+    },
+    {
+      "id": "R07",
+      "priority": "P2",
+      "title": "Basemap historical index columns and verifier not fully checked",
+      "file": "src/psgrits/basemap_archive.py",
+      "line": 395
+    },
+    {
+      "id": "R08",
+      "priority": "P2",
+      "title": "Same grid with differing Basemap provenance cannot be jointly read",
+      "file": "src/psgrits/scene_cube_reader.py",
+      "line": 178
+    },
+    {
+      "id": "R09",
+      "priority": "P2",
+      "title": "Rehashed cube plan membership is not rebound to source snapshot",
+      "file": "src/psgrits/scene_cube_plan.py",
+      "line": 397
+    },
+    {
+      "id": "R10",
+      "priority": "P2",
+      "title": "Legacy Quad QA treats valid UDM zero as unknown",
+      "file": "src/psgrits/quad_quality.py",
+      "line": 114
+    },
+    {
+      "id": "R11",
+      "priority": "P2",
+      "title": "Legacy Quad verifier accepts empty window evidence",
+      "file": "src/psgrits/cube.py",
+      "line": 327
+    },
+    {
+      "id": "R12",
+      "priority": "P3",
+      "title": "Exhausted reserve_up_to loses blocked audit row",
+      "file": "src/psgrits/resource_guard.py",
+      "line": 126
+    },
+    {
+      "id": "R13",
+      "priority": "P3",
+      "title": "Three historical document links are missing",
+      "file": "docs/b0_production_plan.md",
+      "line": 496
+    }
+  ],
+  "counts": {
+    "P1": 4,
+    "P2": 7,
+    "P3": 2
+  },
+  "verification": {
+    "unit_tests": 106,
+    "unit_test_seconds": 80.621,
+    "unit_test_result": "OK",
+    "xarray_test_dependency": "existing .tmp/cube_interop_deps on temporary PYTHONPATH",
+    "offline_pipeline_check": "PASS",
+    "pip_check": "No broken requirements found",
+    "diff_check": "PASS, existing LF/CRLF warnings",
+    "static_and_docs": {
+      "git_eligible_files": 135,
+      "python_parsed": 67,
+      "credential_pattern_hits_without_values": [],
+      "local_markdown_broken_links": [
+        {
+          "file": "docs/b0_production_plan.md",
+          "target": "../../../.agents/skills/ponytail/skills/ponytail/SKILL.md"
+        },
+        {
+          "file": "docs/b0_production_plan.md",
+          "target": "../../../.agents/skills/ps-grits-stand-downloads/SKILL.md"
+        },
+        {
+          "file": "docs/cog_download.md",
+          "target": "PlanetScope_pixel_cube_lossless_plan_v8_20260919.md"
+        }
+      ]
+    }
+  },
+  "offline_reproduction_outputs": {
+    "shared_and_legacy": {
+      "unsafe_post_retry": {
+        "simulated_orders_created": [
+          "offline-order-1",
+          "offline-order-2"
+        ],
+        "returned_order": "offline-order-2"
+      },
+      "legacy_udm_zero_mask": {
+        "expected": {
+          "valid": 16,
+          "known": 16,
+          "clear": 8,
+          "cloud": 8
+        },
+        "actual": {
+          "inside": 16,
+          "valid": 16,
+          "known": 8,
+          "clear": 8,
+          "cloud": 0,
+          "shadow": 0,
+          "haze": 0,
+          "snow": 0,
+          "unusable": 0
+        }
+      },
+      "empty_legacy_verification_manifest": {
+        "commit_key": "a0e18de87d060971f1d290bbd241248f3db46a9592e47774b5d9ade6779f3fb5",
+        "month": "2020-01",
+        "mosaic_id": "m1",
+        "quad_id": "q1",
+        "component": "image",
+        "windows_checked": 0,
+        "status": "verified",
+        "errors": []
+      }
+    },
+    "scenes": {
+      "changed_plan": {
+        "frozen_ids": [
+          "scene-1",
+          "scene-2"
+        ],
+        "posted_ids": [
+          [
+            "outside-frozen-plan"
+          ]
+        ],
+        "outcome": "ValueError: Observation is missing roles: image, metadata, quality, xml"
+      },
+      "partial_commit": {
+        "posted_ids": [
+          [
+            "scene-1",
+            "scene-2"
+          ],
+          [
+            "scene-2"
+          ]
+        ]
+      },
+      "wrong_product": {
+        "profile": "sr8",
+        "image_asset_types": [
+          "ortho_analytic_8b",
+          "ortho_analytic_8b"
+        ],
+        "verify_accepted": true
+      },
+      "write_failure": {
+        "received_body_bytes": 4,
+        "charged_bytes": 0,
+        "attempt": {
+          "id": 1,
+          "source_key": "write-failure",
+          "state": "failed",
+          "reserved_bytes": 4,
+          "received_bytes": 0,
+          "released_bytes": 4,
+          "reason": "OSError",
+          "started_at": 1790433560.848998,
+          "finished_at": 1790433560.853503
+        }
+      }
+    },
+    "cube": {
+      "ref_products": 1,
+      "ref_grids": 1,
+      "query_count": 2,
+      "ref_read": "Selected Scene cubes have incompatible grids, dtypes or chunks",
+      "forged_membership_query_count": 2
+    },
+    "basemap": {
+      "missing_ledger_exit_code": 0,
+      "missing_ledger_verified": 0,
+      "missing_ledger_corrupt": 0,
+      "corrupted_current_index_verify_exit_code": 0,
+      "historical_flat_product_id_corruption_accepted": true,
+      "exhausted_budget_attempt_states": [
+        "committed"
+      ]
+    }
+  },
+  "drc_readonly_check": {
+    "profiles": [
+      [
+        "sr8",
+        3
+      ]
+    ],
+    "image_asset_types": [
+      [
+        "ortho_analytic_8b_sr",
+        3
+      ]
+    ],
+    "order_count": 2
+  },
+  "production_file_sha256": {
+    "src/psgrits/b0_archive.py": "bca2a000f4ac859190712df34541a2ebdf2c2733eda4008bebfe8247cf011ea9",
+    "src/psgrits/basemap_archive.py": "10b811dd7c993a26a6ddbc2e180c92987af83519556ad0a0facd83cfc422636c",
+    "src/psgrits/basemap_download.py": "fa76f7b6ff0dabf34d300d540e9ea70abf14c0c0137def33847359208f07980d",
+    "src/psgrits/basemap_plan.py": "00cba6285cbc536d749905cf7c964b0dbef89713f84f9f76c58e3493be3e1beb",
+    "src/psgrits/canary.py": "469019e6d36ed9cb5a37cb9afd73b96b31807876abc38d7674cf947eb27067f1",
+    "src/psgrits/cli.py": "4f0267dde439404e8234ff6a7ebe4ca2e739060b1e509f0290a84aa3e7f212bd",
+    "src/psgrits/cog_quads.py": "07944d6a27c40a2182b276e7d1433e736b78366cd095e0494bee88db6c255ebf",
+    "src/psgrits/core.py": "8a54117e2c400da9377dbf969a2231f8260b454d1b3730c0df079d7825f9d058",
+    "src/psgrits/cube.py": "c6a520b9c3e8ab92967803a7b82b0d6fb355b3baefe8bab50579113cdbc2af45",
+    "src/psgrits/direct_quads.py": "82e1d9ae44ba6983740bbba9b47d9a3b1616a89f3cc2f6a3b97e1032d817b9d2",
+    "src/psgrits/quads.py": "94b74a980f2aea6dd7332fa1b2887d90a73df5b102ad1bbc302049f2e6f08c7f",
+    "src/psgrits/quad_orders.py": "389d83913719a1ba7c8a0a28b1f84c6d2fc2990182369eb7f4e95745be34d8c6",
+    "src/psgrits/quad_quality.py": "b9428121495ffd926985f92c3a71e139e4fee9aeb076216d90066db95150c264",
+    "src/psgrits/resource_guard.py": "5e698256ed78a21c8f40364c73e6531e767efe93f95d8dca699f67bdc782fd62",
+    "src/psgrits/scene_archive.py": "f39386b5f997ae843b6a06981b077660640dc25be53f6aab3661ae7715d2500f",
+    "src/psgrits/scene_area.py": "7ddd263d8f8066d0b55e63cc6d86dadd89c30378cced2b27f3642126abb9d4f9",
+    "src/psgrits/scene_cube.py": "8c1ae314125842781ca053d731bb94f1b381e098d4c9c8ddaf774090ec78f408",
+    "src/psgrits/scene_cube_plan.py": "375d4d534375d4abce6e224cd645ac651a49844be958e30a464879592e587545",
+    "src/psgrits/scene_cube_reader.py": "07549e7818f08a3d0c35419ef1b8950e7f8288c85b9509c00eb5c90be715e57c",
+    "src/psgrits/scene_fetch_cube.py": "cb75a8ce2f13062babf2d582ad41a46c56a0e3123d3efa2ee9f7958b59ffdcda",
+    "src/psgrits/scene_index.py": "2b6c5276cb2638b0d480b0d22dadfffe98d6e57482aaaf38c1e8a9aa26d531d7",
+    "src/psgrits/scene_orders.py": "7a692c4415f0e8aa7f6a3fd3c00b2f51dda0ab378163a47e205396e10efcb756",
+    "src/psgrits/scene_preview.py": "f54ff02ed730ba95fb22428dad931ba94c90ba2843ba632c2d601bd2b0627040",
+    "src/psgrits/scene_products.py": "397866978e05d50ed6779ddea40b559e0de4cb9f3143efc2945746acc71e47c3",
+    "src/psgrits/scene_quality.py": "a800f2575b8cfb158696874e4788f676e602e8a44786fa0c74a74f8beeb545e2",
+    "src/psgrits/scene_reader.py": "3b2ca70b16cfa6b5a101485575d2a16ef15213edc5830fc62584f8cc4a6b7b40",
+    "src/psgrits/scene_verify.py": "98af3b9b67f8540b7a0a68cd99e36656a1ac1a7ff660d093947ac8b99c977598",
+    "src/psgrits/__init__.py": "25e1c9375d6219f09212e707abff79f147e455480b7dec1b63642820295751b3"
+  },
+  "reproduction_script_sha256": {
+    ".tmp/ponytail_review_20260926/repro_shared_and_legacy.py": "66769a62406fd4c49d5ba98e73e85d8c3d9fc67566baccc25ce444ece2758d45",
+    ".tmp/ponytail_review_20260926/scenes_repro.py": "a6166683810fbafe75c8c16d28512dfd07caa1577396eea0bbb6ee87c6524a3e",
+    ".tmp/ponytail_review_20260926/basemap_audit_repro.py": "3634675376c9ba8d9046c6a883b5697925426d60d7dbfbe8b6e677e0f7754f01",
+    ".tmp/ponytail_review_20260926/scene_f7cbde5553/reproduce.py": "09eb23714133a321630f7f6ffad21dc54d2fc0339695ebe8ac9bdf2973db469e"
+  },
+  "local_evidence_sha256": {
+    ".tmp/ponytail_review_20260926/basemap_repro.log": "e87ac57241ca76b8a2e64659c6ab20fe5918a1bf1c99097a6387b3b227243187",
+    ".tmp/ponytail_review_20260926/check_pipeline.log": "9983032f6ab06731603c6520169adaf91a2850e8fac86bbb37b6048987c9cd62",
+    ".tmp/ponytail_review_20260926/cube_repro.log": "cb6bb9d56c5fca2522e4e6d17a6f72afa8fc032a6ede2bbbc02782a213948560",
+    ".tmp/ponytail_review_20260926/scenes_repro.log": "c27bae41f651e3995d2035edf4fcad64b0b4c5605d443005e1c591d2888407da",
+    ".tmp/ponytail_review_20260926/unittest.log": "e4476157aaa2e6a59b934deeed91303808dfdcec5157bfe01a3f3990ea6681bb",
+    ".tmp/ponytail_review_20260926/shared_and_legacy_findings.json": "604f9cb21d6c9789b52aac5f1e26de69bbbb206b349b334d596592bdb8cd09ba",
+    ".tmp/ponytail_review_20260926/hygiene.json": "4fa5c2ef4ae3f31d9f099d74fc240cbf9d102d0c0b5fdd31ba08b3dd9f24a2d3",
+    ".tmp/ponytail_review_20260926/drc_scope_check.json": "abcfda95b8b6aa80c7d0f9170f3786e704584e67aface2c88eaa10806418809f",
+    ".tmp/ponytail_review_20260926/scenes_bab8fe28/results.json": "becae730b36b888ba6919d794a94e74d6c1245dffe01ba9d973362aa23ff08cc",
+    ".tmp/ponytail_review_20260926/scene_f7cbde5553/rerun_5b978ad6b9/report.json": "16f51d30bc912b48e0768051dba4c0b6e84b56e36a085d4c21d13b7b2ddee47c"
+  },
+  "external_references": [
+    "https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2",
+    "https://docs.planet.com/develop/apis/orders/"
+  ],
+  "limitations": [
+    "Not an exhaustive proof of absence of defects",
+    "Static credential patterns only; no token values or full Git-history audit",
+    "Only offline fault injection; no production data mutation or provider-failure experiments",
+    "Existing real-data acceptance remains scoped to the cases actually run"
+  ]
+}

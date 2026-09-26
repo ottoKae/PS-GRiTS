@@ -1,0 +1,109 @@
+﻿{
+  "kind": "analytic_cost_and_coordinate_examples_not_benchmark",
+  "pyproj": "3.8.0",
+  "proj": "9.8.1",
+  "point_read": [
+    {
+      "chunk_t_y_x": [
+        1,
+        512,
+        512
+      ],
+      "logical_chunks": 1024,
+      "decoded_mib": 512.0,
+      "returned_bytes": 2048,
+      "amplification": 262144.0
+    },
+    {
+      "chunk_t_y_x": [
+        8,
+        64,
+        64
+      ],
+      "logical_chunks": 128,
+      "decoded_mib": 8.0,
+      "returned_bytes": 2048,
+      "amplification": 4096.0
+    },
+    {
+      "chunk_t_y_x": [
+        16,
+        64,
+        64
+      ],
+      "logical_chunks": 64,
+      "decoded_mib": 8.0,
+      "returned_bytes": 2048,
+      "amplification": 4096.0
+    },
+    {
+      "chunk_t_y_x": [
+        16,
+        32,
+        32
+      ],
+      "logical_chunks": 64,
+      "decoded_mib": 2.0,
+      "returned_bytes": 2048,
+      "amplification": 1024.0
+    }
+  ],
+  "web_mercator_cells": [
+    {
+      "crs": "EPSG:3857",
+      "lon": 0,
+      "lat": 0,
+      "projected_pixel_size_m": 4.77,
+      "projected_area_m2": 22.752899999999997,
+      "ellipsoid_area_m2": 22.600583441524726,
+      "projected_over_ground": 1.0067394967421688
+    },
+    {
+      "crs": "EPSG:3857",
+      "lon": 0,
+      "lat": 30,
+      "projected_pixel_size_m": 4.77,
+      "projected_area_m2": 22.752899999999997,
+      "ellipsoid_area_m2": 17.00731666944921,
+      "projected_over_ground": 1.337830090555776
+    },
+    {
+      "crs": "EPSG:3857",
+      "lon": 0,
+      "lat": 45,
+      "projected_pixel_size_m": 4.77,
+      "projected_area_m2": 22.752899999999997,
+      "ellipsoid_area_m2": 11.376321692019701,
+      "projected_over_ground": 2.0000225570239256
+    },
+    {
+      "crs": "EPSG:3857",
+      "lon": 0,
+      "lat": 60,
+      "projected_pixel_size_m": 4.77,
+      "projected_area_m2": 22.752899999999997,
+      "ellipsoid_area_m2": 5.707312360405922,
+      "projected_over_ground": 3.9866225226862717
+    }
+  ],
+  "utm_cells": [
+    {
+      "crs": "EPSG:32632",
+      "lon": 9,
+      "lat": 30,
+      "projected_pixel_size_m": 3,
+      "projected_area_m2": 9,
+      "ellipsoid_area_m2": 9.007204328097771,
+      "projected_over_ground": 0.9992001593574049
+    },
+    {
+      "crs": "EPSG:32632",
+      "lon": 12,
+      "lat": 30,
+      "projected_pixel_size_m": 3,
+      "projected_area_m2": 9,
+      "ellipsoid_area_m2": 8.98860804369906,
+      "projected_over_ground": 1.0012673771339853
+    }
+  ]
+}

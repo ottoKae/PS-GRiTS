@@ -94,7 +94,7 @@ Tifffile 的 TIFF 引用及 Imagecodecs 的 Zarr JPEG 解码可作为实现基�
 | `568-1019` | 2017-09 | 1 份，另一地区的早期后期格网影像 |
 | `573-1024` | 2026-08 | 1 份，另一地区的近期影像 |
 
-2026-09-20 执行前重新验证了 W16 三份 TIFF 的长度与 SHA；文件位于 `D:\PlanetScope_plot_validation\FC001_all_quads_cog_20260919\cog\`，合计 59,613,692 B。它们已完成 A0/A1/A2/B0/B1 预筛和逐像元验证。旧主库 `D:\PlanetScope_plot_validation\FC001_phase1_5quad_zarr` 及数据库仍保持只读。
+2026-09-20 执行前重新验证了 W16 三份 TIFF 的长度与 SHA；文件位于 `local-data/FC001_all_quads_cog_20260919/cog\`，合计 59,613,692 B。它们已完成 A0/A1/A2/B0/B1 预筛和逐像元验证。旧主库 `local-data/FC001_phase1_5quad_zarr` 及数据库仍保持只读。
 
 其余 5 份在原目录中定位 Mosaic，冻结请求清单后再获取。不按看到的图像质量替换样本；来源失效或无权限时保留失败记录，采用事先登记的同分层候补，不静默缩小分母。
 
@@ -189,7 +189,7 @@ Tifffile 的 TIFF 引用及 Imagecodecs 的 Zarr JPEG 解码可作为实现基�
 
 初始最多 2 个网络工作者，编码先单工作者，单 store 单写者；按块处理，目标进程峰值 RSS 不超过 2 GiB。任何单输入超过 256 MiB 先登记，不直接整份载入。阶段 1 计算预算 2 小时、整轮计算预算 8 小时；达到预算完成当前有界步骤后报告未完成项，不能把未完成项记为通过。网络等待单列，实际预算在执行清单中冻结。
 
-脚本与小型记录放在 `tooling/diagnostics/zarr_ab/<run-id>/`；真实候选与验收证据放在 `D:\PlanetScope_plot_validation\PSGRiTS_zarr_ab\<run-id>\`；必要的合成恢复数据放工作区 `.tmp/tests/psgrits/<run-id>/`。真实候选不是一次性测试垃圾，不自动清理。用唯一 run-id 防止并发覆盖。
+脚本与小型记录放在 `tooling/diagnostics/zarr_ab/<run-id>/`；真实候选与验收证据放在 `local-data/PSGRiTS_zarr_ab/<run-id>\`；必要的合成恢复数据放工作区 `.tmp/tests/psgrits/<run-id>/`。真实候选不是一次性测试垃圾，不自动清理。用唯一 run-id 防止并发覆盖。
 
 交付至少包含：
 
@@ -239,6 +239,6 @@ Tifffile 的 TIFF 引用及 Imagecodecs 的 Zarr JPEG 解码可作为实现基�
 
 ## 依据
 
-[当前存储与压缩实测](storage.md)、[v8 详细设计](PlanetScope_pixel_cube_lossless_plan_v8_20260919.md)、[候选实测报告](evidence/balanced_candidate_report.json)。
+[当前存储与压缩实测](storage.md)、v8 详细设计（历史本地文档，未随仓库发布）、[候选实测报告](evidence/balanced_candidate_report.json)。
 
 本机旧目录证据位于 `tooling/diagnostics/full_cog_20260919/`；旧归档与来源快照位于 `runs/pixel_cube_lossless/pilot_20260919_v1/`。本轮最终证据和限制以 [A/B 决策记录](evidence/zarr_ab_decision_20260920.md) 为准。

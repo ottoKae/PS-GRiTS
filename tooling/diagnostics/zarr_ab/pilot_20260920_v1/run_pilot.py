@@ -739,12 +739,12 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument(
         "--source-root",
         type=Path,
-        default=Path(r"D:\PlanetScope_plot_validation\FC001_all_quads_cog_20260919\cog"),
+        required=True,
     )
     result.add_argument(
         "--output",
         type=Path,
-        default=Path(r"D:\PlanetScope_plot_validation\PSGRiTS_zarr_ab\pilot_20260920_v1"),
+        required=True,
     )
     result.add_argument("--limit", type=int)
     result.add_argument("--candidate", action="append")

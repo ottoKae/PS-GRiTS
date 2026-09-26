@@ -76,6 +76,20 @@ class _DownloadClient:
 
 
 class P5aContractTest(unittest.TestCase):
+    def test_exhausted_unknown_size_reservation_preserves_blocked_audit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            budget = TransferBudget(root, canary_id="exhausted", budget_bytes=1)
+            attempt, allowance = budget.reserve_up_to("first", 1)
+            budget.record(attempt, allowance)
+            budget.finish(attempt, state="committed")
+            with self.assertRaises(BudgetExceeded):
+                budget.reserve_up_to("second", 1)
+            report = TransferBudget(root, canary_id="exhausted", budget_bytes=1).report()
+            self.assertEqual(report["used_or_reserved_bytes"], 1)
+            self.assertEqual([row["state"] for row in report["attempts"]], ["committed", "blocked"])
+            self.assertEqual(report["attempts"][-1]["source_key"], "second")
+
     def test_budget_survives_restart_and_counts_failed_bytes(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

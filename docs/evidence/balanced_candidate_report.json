@@ -89,7 +89,7 @@
   "external_reader": {
     "returncode": 0,
     "stdout": "{\"python\": \"3.14.2 (tags/v3.14.2:df79316, Dec  5 2025, 17:18:21) [MSC v.1944 64 bit (AMD64)]\", \"zarr\": \"3.1.5\", \"status\": \"verified\", \"errors\": [], \"windows_checked\": 6144}",
-    "stderr": "C:\\Users\\raokeyi\\AppData\\Roaming\\Python\\Python314\\site-packages\\zarr\\codecs\\numcodecs\\_codecs.py:163: ZarrUserWarning: Numcodecs codecs are not in the Zarr version 3 specification and may not be supported by other zarr implementations.\n  super().__init__(**codec_config)"
+    "stderr": "<site-packages>/zarr/codecs/numcodecs/_codecs.py:163: ZarrUserWarning: Numcodecs codecs are not in the Zarr version 3 specification and may not be supported by other zarr implementations.\n  super().__init__(**codec_config)"
   },
   "promotion_gate": true
 }

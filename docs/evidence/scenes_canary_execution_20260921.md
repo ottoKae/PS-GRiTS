@@ -14,7 +14,7 @@
 - 选景：按三个自然月等距确定 8 景，不设置云量阈值
 - 产品：`PSScene / analytic_8b_sr_udm2`
 - 交付：完整 Scene；8 波段 SR TIFF＋UDM2 TIFF＋XML＋item JSON
-- 输出根：`D:\PlanetScope_plot_validation\PSScene_canary_W16_007360_20260921`
+- 输出根：`local-data/PSScene_canary_W16_007360_20260921`
 - `plan_id`：`8a26093cdcd83cca897a`
 - 累计接收预算：16 GiB
 - 单资产上限：2 GiB
@@ -26,7 +26,7 @@
 
 - `request_hash`：`e6f97df14305f4980a38ea9954e356c74ca309919abb40762816634ec56e020d`
 - `submission_id`：`86e8ae8b40f94b4fb2769893a85b51ef`
-- Planet `order_id`：`adea98bd-b2c9-4046-9bfb-d06fd94a20bc`
+- Planet `order_id`：`<private-order-id>`
 - 服务端最终状态：`success`
 - 本地最终状态：`verified`
 

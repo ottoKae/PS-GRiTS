@@ -79,15 +79,15 @@ B0 当前目录存储按 48 份产生 23,776 个文件，线性外推 25,826 份
 ## 本机证据与复现
 
 ```text
-D:\PlanetScope_plot_validation\PSGRiTS_zarr_ab\pilot_20260920_v3
-D:\PlanetScope_plot_validation\PSGRiTS_zarr_ab\confirm_48_20260920_v1
-D:\PlanetScope_plot_validation\PSGRiTS_zarr_ab\lifecycle_20260920_v1
+local-data/PSGRiTS_zarr_ab/pilot_20260920_v3
+local-data/PSGRiTS_zarr_ab/confirm_48_20260920_v1
+local-data/PSGRiTS_zarr_ab/lifecycle_20260920_v1
 ```
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[zarr-ab]"
 .\.venv\Scripts\python.exe tooling\diagnostics\zarr_ab\pilot_20260920_v1\run_pilot.py `
-  --source-plan 'D:\PlanetScope_plot_validation\PSGRiTS_zarr_ab\pilot_20260920_v3\stage2_source_plan.json' `
+  --source-plan 'local-data/PSGRiTS_zarr_ab/pilot_20260920_v3/stage2_source_plan.json' `
   --candidate a0_delta_zstd3_c512 --candidate b0_original_jpeg_chunks `
-  --output 'D:\PlanetScope_plot_validation\PSGRiTS_zarr_ab\confirm_48_20260920_v1'
+  --output 'local-data/PSGRiTS_zarr_ab/confirm_48_20260920_v1'
 ```

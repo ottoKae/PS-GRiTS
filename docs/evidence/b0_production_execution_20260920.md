@@ -58,14 +58,14 @@
 
 ## 本机证据位置
 
-- 8 份布局、五轮基准和冻结配置：`D:\PlanetScope_plot_validation\PSGRiTS_zarr_ab\b0_sharding_20260920_v3\`
-- 48 份确认、长时序基准和 SQL/像元审计：`D:\PlanetScope_plot_validation\PSGRiTS_zarr_ab\b0_sharding_confirm_48_20260920_v1\`
-- 故障恢复与修订：`D:\PlanetScope_plot_validation\PSB0_lifecycle_v2\lifecycle_report.json`
-- 无 TIFF 接入验收：`D:\PlanetScope_plot_validation\PSB0_direct_local_v3\acceptance.json`
+- 8 份布局、五轮基准和冻结配置：`local-data/PSGRiTS_zarr_ab/b0_sharding_20260920_v3\`
+- 48 份确认、长时序基准和 SQL/像元审计：`local-data/PSGRiTS_zarr_ab/b0_sharding_confirm_48_20260920_v1\`
+- 故障恢复与修订：`local-data/PSB0_lifecycle_v2/lifecycle_report.json`
+- 无 TIFF 接入验收：`local-data/PSB0_direct_local_v3/acceptance.json`
 
 ## P5a 在线 canary
 
-冻结的 **64 份**清单已下载并完成现有校验：覆盖 30 个 Quad、10 个 Mosaic，并按 2016、2017 切换期、2018–2020、2021–2023、2024–2026 分层；11 份为非满覆盖 Quad，最低覆盖率 8.8%。计划位于 `D:\PlanetScope_plot_validation\PSB0_canary_64_20260920\plan\quad_plan.json`。LF 规范化文本 SHA256 为 `dd274fedbed46694d647311bb4b550893831e3d863a284932b84d38eeb46e29a`；CRLF 原文件字节 SHA256 为 `708ad0b3b7b47ad91040afa608d9f97c83d87259c0cf79030be51b482374e611`。保留冻结文件，状态另记执行报告。
+冻结的 **64 份**清单已下载并完成现有校验：覆盖 30 个 Quad、10 个 Mosaic，并按 2016、2017 切换期、2018–2020、2021–2023、2024–2026 分层；11 份为非满覆盖 Quad，最低覆盖率 8.8%。计划位于 `local-data/PSB0_canary_64_20260920/plan/quad_plan.json`。LF 规范化文本 SHA256 为 `dd274fedbed46694d647311bb4b550893831e3d863a284932b84d38eeb46e29a`；CRLF 原文件字节 SHA256 为 `708ad0b3b7b47ad91040afa608d9f97c83d87259c0cf79030be51b482374e611`。保留冻结文件，状态另记执行报告。
 
 **原运行的历史限制：** 原命令设置了单资产 64 MiB；4 GiB 来自 64×64 MiB 的计划推算。原在线运行时的实现没有跨失败、重试、重跑的持久累计预算，B0 分支当时也没有应用至少 100 GiB 磁盘余量检查，未知长度流可能在检查前多读一块。后续护栏实现与本地补验收不补回原运行的接收记录；资源回执仍为 `historical_online_budget_known=false`。以下成功来源字节只能作为下界，既不能证明符合 4 GiB 预算，也不能证明已超预算。
 
@@ -73,16 +73,16 @@
 - 归档共有 1,541 个文件；持久 TIFF 0 个，`.part`、`.tmp` 和 staging 残留 0 个。`locks/` 中的一字节文件是 Windows 文件锁载体，不是未完成任务。
 - 64/64 个表示通过既有 `quad-verify`，损坏项 0；写入时共复核 6,777,995,264 个值（RGBA 加四 masks），差异为 0。初次摘要把后续阶段验收列为待办；现已生成独立阶段报告，64 行均为 `passed`，并关联既有写入/完整性证据。此处同步其完成状态，不把只读核对报告称为再次与原始 TIFF 比较。
 - 46 份为 4096×4096，18 份为 2048×2048；全部为 EPSG:3857、JPEG、band-interleaved、512×512 内块，发现 1 类 JPEGTables signature。
-- 完整性报告：`D:\PlanetScope_plot_validation\PSB0_canary_64_20260920\archive\qa\pixel_integrity.json`。
+- 完整性报告：`local-data/PSB0_canary_64_20260920/archive/qa/pixel_integrity.json`。
 
 这些结果支持已下载来源的 B0 像元一致性，不覆盖未来未知编码类型。已在本地完成所列资源护栏、变像元修订、不同 JPEG 表、活动版本预览和质量字段补验收；补验收回执记录网络请求 0。阶段报告满足 `expected=64, passed=64, blocked=failed=pending=0`，唯一自动晋级阻断是 `historical_online_budget_unknown`，`promotion_eligible=false` 保持不变。技术补验收循环结束；历史处置决定生效后，后续批次可独立报批，原报告不变。P5b 按去重来源累计至 1,000 份，累计起点、新增范围和预算须分别冻结，不默认新增 1,000 份。
 
 补验收与阶段回执：
 
-- `D:\PlanetScope_plot_validation\PSB0_canary_64_20260920\archive\qa\p5a_supplemental_report.json`
-- `D:\PlanetScope_plot_validation\PSB0_canary_64_20260920\archive\qa\resource_guard_report.json`
-- `D:\PlanetScope_plot_validation\PSB0_canary_64_20260920\archive\qa\canary_sources.csv`
-- `D:\PlanetScope_plot_validation\PSB0_canary_64_20260920\archive\qa\canary_stage_report.json`
+- `local-data/PSB0_canary_64_20260920/archive/qa/p5a_supplemental_report.json`
+- `local-data/PSB0_canary_64_20260920/archive/qa/resource_guard_report.json`
+- `local-data/PSB0_canary_64_20260920/archive/qa/canary_sources.csv`
+- `local-data/PSB0_canary_64_20260920/archive/qa/canary_stage_report.json`
 
 ## P5b 冻结与后续完成
 
@@ -90,7 +90,7 @@
 - 累计目标 1,000，新增冻结 888 份；`source_inventory.csv` 恰有 1,000 行且来源键唯一。
 - 新增接收硬预算为 59,592,671,232 B（55.5 GiB），按单资产 64 MiB 计算；预计成功来源约 13.66–19.32 GB，仅作容量参考。
 - 888 份组成 28 个本地批次，首批 32 份，保守占用最多 2 GiB。执行参数固定为 `workers=1`、`max_asset_mib=64`、`min_free_gib=100`、`format=zarr`、`zarr_layout=b0`。
-- 独立输出根固定为 `D:\PlanetScope_plot_validation\PSB0_p5b_1000_20260920\archive`；持久预算账本将位于该根的 `resource_budget.sqlite`。批准前该阶段不创建账本，也不接收来源字节。
+- 独立输出根固定为 `local-data/PSB0_p5b_1000_20260920/archive`；持久预算账本将位于该根的 `resource_budget.sqlite`。批准前该阶段不创建账本，也不接收来源字节。
 - 冻结计划身份为 `befabd458873f313a2d7de8473542100256dc3fa016d6e56a265ad4a281deedc`。清单、Quad 计划、预算和实际源码/依赖快照位于 `tooling/diagnostics/zarr_ab/p5b_20260920/freeze/`。
 - 冻结时状态为 `frozen_pending_execution_approval`。冻结动作本身不追认旧 P5a 预算合规，也不等同于批准新增接收。
 

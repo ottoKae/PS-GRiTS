@@ -46,12 +46,12 @@ Zarr 官方说明 Fused 为 opt-in、范围合并与物理写序可配置；写�
 
 | 内容 | 本机位置 |
 | --- | --- |
-| 48 份原始来源 | `D:\PlanetScope_plot_validation\FC001_all_quads_cog_20260919\cog\`，按原 source plan 精确选取 |
-| 8 份初筛证据 | `D:\PlanetScope_plot_validation\PSGRiTS_zarr_ab\pilot_20260920_v3\` |
-| 48 份确认结果 | `D:\PlanetScope_plot_validation\PSGRiTS_zarr_ab\confirm_48_20260920_v1\` |
-| 前轮模拟恢复证据 | `D:\PlanetScope_plot_validation\PSGRiTS_zarr_ab\lifecycle_20260920_v1\` |
-| 旧生产库，保持只读 | `D:\PlanetScope_plot_validation\FC001_phase1_5quad_zarr\` |
-| 拟建试验目录 | `D:\PlanetScope_plot_validation\PSGRiTS_zarr_ab\b0_sharding_<run_id>\` |
+| 48 份原始来源 | `local-data/FC001_all_quads_cog_20260919/cog\`，按原 source plan 精确选取 |
+| 8 份初筛证据 | `local-data/PSGRiTS_zarr_ab/pilot_20260920_v3\` |
+| 48 份确认结果 | `local-data/PSGRiTS_zarr_ab/confirm_48_20260920_v1\` |
+| 前轮模拟恢复证据 | `local-data/PSGRiTS_zarr_ab/lifecycle_20260920_v1\` |
+| 旧生产库，保持只读 | `local-data/FC001_phase1_5quad_zarr\` |
+| 拟建试验目录 | `local-data/PSGRiTS_zarr_ab/b0_sharding_<run_id>\` |
 
 8 份用于布局选择；配置冻结后，再单列其余 40 份与全部 48 份的结果。40 份已在前轮出现，应称为“布局确认集”，不包装成从未看过的独立数据集。2048² 历史来源只有少数月份，不能循环复制为 12 月性能样本。
 
@@ -411,7 +411,7 @@ blocked = failed = pending = 0
 
 保留质量表的 `missing_image_or_udm2` 兼容枚举，同时输出互相独立的字段：`image_committed`、`image_integrity_status`、`udm2_present`、`cloud_fraction`、`quality_reason`。完整影像缺 UDM2 时为 `true / verified / false / null / missing_udm2`；影像缺失或损坏分别报告，不将未知云量转为零或缺图。影像提取依据提交与完整性状态，质量表只描述云量是否可计算；质量结果不能替代像元完整性审计。跨 Quad 样地另报告预期/已提交/有 UDM2 的 Quad 数和覆盖状态，不能以其中一块成功代表整地块完整。
 
-本次已有 64 份数据在 `D:\PlanetScope_plot_validation\PSB0_canary_64_20260920\archive\`，继续使用该清单与证据。原 `quad_plan.json` 的 **LF 规范化 UTF-8 文本 SHA256** 为 `dd274fedbed46694d647311bb4b550893831e3d863a284932b84d38eeb46e29a`；当前 CRLF 文件原始字节 SHA256 为 `708ad0b3b7b47ad91040afa608d9f97c83d87259c0cf79030be51b482374e611`，两者对应同一清单。保留冻结文件，另写执行报告；冻结时的 `frozen_not_executed` 不作为当前执行状态。
+本次已有 64 份数据在 `local-data/PSB0_canary_64_20260920/archive\`，继续使用该清单与证据。原 `quad_plan.json` 的 **LF 规范化 UTF-8 文本 SHA256** 为 `dd274fedbed46694d647311bb4b550893831e3d863a284932b84d38eeb46e29a`；当前 CRLF 文件原始字节 SHA256 为 `708ad0b3b7b47ad91040afa608d9f97c83d87259c0cf79030be51b482374e611`，两者对应同一清单。保留冻结文件，另写执行报告；冻结时的 `frozen_not_executed` 不作为当前执行状态。
 
 已有成功来源字节为 **734,959,023 B**，它不包括未留账的失败/中断接收量，不能追认成历史累计流量或“原运行已强制 4 GiB”。历史累计接收记 `unknown`，已知成功字节作为下界单列。新账本不能倒填零或只填成功字节来腾出预算；本次补验收新增在线来源预算为 **0**。如确需重新获取损坏/缺失来源，原行保持阻断，另存恢复清单及独立明确预算后处理，不偷偷重跑全部 64 份。
 
@@ -481,7 +481,7 @@ P5b 已达到阶段完成标准：旧 P5a 结论可追溯，历史处置和执�
 - `read_trials.csv`、`io_trace.jsonl`：逐请求及逐轮耗时、两 reader 配对结果、fallback、独立 index/payload I/O、缓存及放大指标。
 - `query_plan.txt` 与配置冻结记录：实际 SQL/索引计划、查询次数和批大小、reader/cache/layout 版本；无敏感参数。
 - `integrity_report.json`、`lifecycle_report.json`：完整像元/编码/metadata 结果、真实故障点与恢复证据。
-- P5a 补验收：`resource_guard_report.json`、变像元/跨表测试回执、逐来源 `canary_sources.csv`、`canary_stage_report.json`；记录已知成功字节、累计实收/未结算占用、历史不可追溯量、磁盘护栏、四状态分母与晋级条件。当前回执位于 `D:\PlanetScope_plot_validation\PSB0_canary_64_20260920\archive\qa\`。
+- P5a 补验收：`resource_guard_report.json`、变像元/跨表测试回执、逐来源 `canary_sources.csv`、`canary_stage_report.json`；记录已知成功字节、累计实收/未结算占用、历史不可追溯量、磁盘护栏、四状态分母与晋级条件。当前回执位于 `local-data/PSB0_canary_64_20260920/archive/qa\`。
 - 相同 ROI/月份的无拉伸联系图、模型张量校验记录、实际工具的兼容报告。
 - 一份决策记录：选择哪个布局、为什么、哪些场景不适用、估计误差，以及下一阶段的有界在线计划。
 - 本轮：[历史预算偏差处置决定](decisions/p5a_historical_budget_disposition.md)已生效；P5b 来源表、Quad 计划、批次清单、环境快照和执行批准均已冻结，[P5b 完成回执](evidence/p5b_execution_20260921.md)记录最终结果。
@@ -493,4 +493,4 @@ P5b 已达到阶段完成标准：旧 P5a 结论可追溯，历史处置和执�
 - 本次 P5a 补审：用户关于累计接收预算、磁盘保护、四状态晋级、变像元修订、不同 JPEG 表和质量字段的审查意见；已对照 `cli.py`、`direct_quads.py`、`core.py`、`b0_archive.py`、preview/quality 入口及已有本地回执核实。HTTP 处理依据 [Planet 错误文档](https://docs.planet.com/develop/errors/)与[限流文档](https://docs.planet.com/develop/rate-limiting/)。
 - [前轮 A/B 计划](cog_download.md)、[A/B 原始决策记录及审查补注](evidence/zarr_ab_decision_20260920.md)。
 - 本地实现：[试验 writer](../tooling/diagnostics/zarr_ab/pilot_20260920_v1/run_pilot.py)、[读取基准](../tooling/diagnostics/zarr_ab/pilot_20260920_v1/benchmark_reader.py)、[恢复模拟](../tooling/diagnostics/zarr_ab/pilot_20260920_v1/verify_lifecycle.py)、[生产 cube](../src/psgrits/cube.py)。
-- 设计采用 [ponytail](../../../.agents/skills/ponytail/skills/ponytail/SKILL.md) 的最小实现原则，以及 [ps-grits-stand-downloads](../../../.agents/skills/ps-grits-stand-downloads/SKILL.md) 的共享 Quad、来源追溯与缺失状态要求。
+- 设计采用 [ponytail](https://github.com/dietrichgebert/ponytail) 的最小实现原则，以及 [ps-grits-stand-downloads](../.agents/skills/ps-grits-stand-downloads/SKILL.md) 的共享 Quad、来源追溯与缺失状态要求。

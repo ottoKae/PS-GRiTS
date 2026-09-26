@@ -1,6 +1,0 @@
-﻿sample_id,official_id,province,month,status,catalog_matches,local_candidates,valid_fraction,image,raw
-balsa:mag_fc001_plantacion_forestal_2025:003813:9933f407381a,412,SUCUMBIOS,2016-06,polygon_no_data,1,1,0.0,,raw/412_2016-06.png
-balsa:mag_fc001_plantacion_forestal_2025:020522:919841ce7340,3294,CANAR,2016-12,polygon_no_data,1,1,0.0,,raw/3294_2016-12.png
-balsa:mag_fc001_plantacion_forestal_2025:014637:4bb0b32a1238,2314,PICHINCHA,2017-12,polygon_no_data,1,1,0.0,,raw/2314_2017-12.png
-balsa:mag_fc001_plantacion_forestal_2025:014637:4bb0b32a1238,2314,PICHINCHA,2019-02,polygon_no_data,1,1,0.0,,raw/2314_2019-02.png
-balsa:mag_fc001_plantacion_forestal_2025:014637:4bb0b32a1238,2314,PICHINCHA,2019-10,polygon_no_data,1,1,0.0,,raw/2314_2019-10.png

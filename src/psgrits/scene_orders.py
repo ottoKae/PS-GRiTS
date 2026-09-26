@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .core import API, PlanetAPIError
 from .resource_guard import BudgetExceeded, TransferBudget
-from .scene_archive import SceneArchive
+from .scene_archive import SceneArchive, file_sha256
 from .scene_products import digest, profile_config
 
 
@@ -109,16 +109,44 @@ def _download_entry(client, archive: SceneArchive, budget: TransferBudget, *, or
 
 
 def fetch_plan(client, *, archive: SceneArchive, plan: dict, max_items: int,
-               poll_seconds: int, max_wait_seconds: int, execute: bool) -> dict:
+               poll_seconds: int, max_wait_seconds: int, execute: bool,
+               batch_scene_ids: list[str] | None = None) -> dict:
     """Create or resume one bounded batch from a frozen scene plan."""
+    archive.validate_plan(plan)
+    if type(max_items) is not int or not 1 <= max_items <= 500:
+        raise ValueError("Scene batch size must be between 1 and 500")
     status = archive.status(plan["plan_id"])
     with archive.connect() as db:
         processing_id = digest({"extent_mode": plan["extent_mode"]})
         complete = {row[0].removeprefix("PSScene:") for row in db.execute(
-            """SELECT scene_key FROM observations WHERE profile=?
-               AND observation_processing_id=? AND integrity_status='verified'""",
+            """SELECT o.scene_key FROM active_observations a
+               JOIN observations o ON o.observation_id=a.observation_id WHERE o.profile=?
+               AND o.observation_processing_id=? AND o.integrity_status='verified'""",
             (plan["profile"], processing_id))}
-    pending = [scene_id for scene_id in plan["selected_scene_ids"] if scene_id not in complete][:max_items]
+        unfinished = db.execute("""SELECT r.request_json,s.request_hash FROM submissions s
+                                   JOIN requests r ON r.request_hash=s.request_hash
+                                   WHERE s.plan_id=? AND s.state!='verified'
+                                   ORDER BY s.created_utc,s.submission_id LIMIT 1""",
+                                (plan["plan_id"],)).fetchone()
+    if unfinished:
+        frozen_request = json.loads(unfinished["request_json"])
+        frozen_ids = frozen_request["products"][0]["item_ids"]
+        if (digest(frozen_request) != unfinished["request_hash"]
+                or not set(frozen_ids) <= set(plan["selected_scene_ids"])
+                or frozen_request != order_request(plan, frozen_ids)):
+            raise ValueError("Unfinished submission differs from its frozen plan request")
+        if batch_scene_ids is not None and sorted(batch_scene_ids) != sorted(frozen_ids):
+            raise ValueError("Resume the unfinished submission's frozen batch before selecting another batch")
+        batch_scene_ids = frozen_ids
+    if batch_scene_ids is not None:
+        if (not batch_scene_ids or len(batch_scene_ids) > 500
+                or len(set(batch_scene_ids)) != len(batch_scene_ids)
+                or not set(batch_scene_ids) <= set(plan["selected_scene_ids"])):
+            raise ValueError("Frozen batch must contain 1..500 distinct selected scenes")
+        # Keep the original request identity when a delivery only partly committed.
+        pending = list(batch_scene_ids) if unfinished or set(batch_scene_ids) - complete else []
+    else:
+        pending = [scene_id for scene_id in plan["selected_scene_ids"] if scene_id not in complete][:max_items]
     if not pending:
         return {"plan_id": plan["plan_id"], "scene_ids": [], "scene_count": 0,
                 "executed": False, "complete": status["complete"],
@@ -129,6 +157,8 @@ def fetch_plan(client, *, archive: SceneArchive, plan: dict, max_items: int,
                "scene_ids": pending, "scene_count": len(pending), "executed": False}
     if not execute:
         return preview
+    if status["budget_remaining_bytes"] <= 0:
+        raise BudgetExceeded("Frozen Scene source-transfer budget is exhausted; no order will be submitted")
     config = profile_config(plan["profile"])
     budget_cfg = plan["budget"]
     budget = TransferBudget(archive.root, canary_id=plan["plan_id"],
@@ -194,16 +224,35 @@ def fetch_plan(client, *, archive: SceneArchive, plan: dict, max_items: int,
     for entry in manifest.get("files", []):
         if str(entry.get("path", "")).replace("\\", "/").endswith("manifest.json"):
             continue
-        object_record, order = _download_entry(
-            client, archive, budget, order_id=order_id, order=order, entry=entry,
-            max_asset_bytes=int(budget_cfg["max_asset_bytes"]),
-            min_free_gib=int(budget_cfg["min_free_gib"]))
         scene_id, role, asset_type = classify_delivery(entry, pending)
-        asset = archive.register_asset(scene_id=scene_id, role=role, asset_type=asset_type,
-                                       processing={"extent_mode": plan["extent_mode"]},
-                                       object_record=object_record,
-                                       original_filename=Path(str(entry["path"])).name,
-                                       media_type=entry.get("media_type"), profile=plan["profile"])
+        with archive.connect() as db:
+            saved = db.execute("""SELECT a.*,d.provider_digest_algorithm,d.provider_digest
+                                  FROM delivery_refs d JOIN assets a ON a.asset_id=d.asset_id
+                                  WHERE d.order_id=? AND d.provider_path=?
+                                    AND a.integrity_status='verified'""",
+                               (order_id, str(entry["path"]))).fetchone()
+        asset = dict(saved) if saved else None
+        if asset is not None:
+            from .scene_index import _archive_path
+            path = _archive_path(archive.root, asset["relative_path"])
+            if (asset["scene_key"] != f"PSScene:{scene_id}" or asset["role"] != role
+                    or asset["asset_type"] != asset_type or not path.is_file()
+                    or asset["processing_id"] != processing_id
+                    or (asset["provider_digest_algorithm"], asset["provider_digest"]) != _provider_digest(entry)
+                    or (entry.get("size") is not None and int(entry["size"]) != asset["size_bytes"])
+                    or path.stat().st_size != asset["size_bytes"]
+                    or file_sha256(path) != asset["source_sha256"]):
+                raise ValueError(f"Previously verified delivery changed: {entry['path']}")
+        else:
+            object_record, order = _download_entry(
+                client, archive, budget, order_id=order_id, order=order, entry=entry,
+                max_asset_bytes=int(budget_cfg["max_asset_bytes"]),
+                min_free_gib=int(budget_cfg["min_free_gib"]))
+            asset = archive.register_asset(scene_id=scene_id, role=role, asset_type=asset_type,
+                                           processing={"extent_mode": plan["extent_mode"]},
+                                           object_record=object_record,
+                                           original_filename=Path(str(entry["path"])).name,
+                                           media_type=entry.get("media_type"), profile=plan["profile"])
         roles_by_scene[scene_id][role] = asset["asset_id"]
         algorithm, provider_digest = _provider_digest(entry)
         archive.record_delivery(request_hash=request_hash, submission_id=submission_id, order_id=order_id,
@@ -211,8 +260,8 @@ def fetch_plan(client, *, archive: SceneArchive, plan: dict, max_items: int,
                                 digest_algorithm=algorithm, provider_digest=provider_digest)
         delivery_rows.append({"request_hash": request_hash, "submission_id": submission_id,
                               "order_id": order_id, "provider_path": str(entry["path"]),
-                              "asset_id": asset["asset_id"], "source_sha256": object_record["source_sha256"],
-                              "relative_path": object_record["relative_path"]})
+                              "asset_id": asset["asset_id"], "source_sha256": asset["source_sha256"],
+                              "relative_path": asset["relative_path"]})
     observations = []
     for scene_id, roles in roles_by_scene.items():
         observations.append(archive.commit_observation(
@@ -224,4 +273,4 @@ def fetch_plan(client, *, archive: SceneArchive, plan: dict, max_items: int,
     archive.record_order(submission_id, order, local_status="verified")
     archive.update_submission(submission_id, state="verified", order_id=order_id, reason="delivery_verified")
     return {**preview, "executed": True, "order_id": order_id, "objects": len(delivery_rows),
-            "observations": len(observations), "budget": budget.report()}
+            "observations": len(observations), "observation_ids": observations, "budget": budget.report()}

@@ -103,6 +103,18 @@ class TransferBudget:
         with self._session() as db:
             return max(0, self.budget_bytes - self._usage(db))
 
+    def recover_source(self, source_key: str) -> None:
+        """Settle abandoned attempts while the caller exclusively locks this source.
+
+        A killed process may have received bytes not yet logged. Charge the full
+        reservation; never release uncertain consumption back into the budget.
+        """
+        with self._session() as db:
+            db.execute("""UPDATE budget_attempts SET state='failed', received_bytes=reserved_bytes,
+                          released_bytes=0, reason='interrupted_reserved_bytes_charged', finished_at=?
+                          WHERE canary_id=? AND source_key=? AND state='active'""",
+                       (time.time(), self.canary_id, source_key))
+
     def reserve_up_to(self, source_key: str, maximum_bytes: int) -> tuple[int, int]:
         """Reserve no more than the remaining durable budget for an unknown-size body."""
         if maximum_bytes < 1:
@@ -117,6 +129,7 @@ class TransferBudget:
                     (canary_id,source_key,state,reserved_bytes,reason,started_at,finished_at)
                     VALUES (?,?,?,?,?,?,?)""", (self.canary_id, source_key, "blocked", 0,
                     "source_budget_exhausted", now, now))
+                db.commit()
                 raise BudgetExceeded("Source budget exhausted")
             cur = db.execute("""INSERT INTO budget_attempts
                 (canary_id,source_key,state,reserved_bytes,started_at) VALUES (?,?,?,?,?)""",

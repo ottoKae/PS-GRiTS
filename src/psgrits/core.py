@@ -131,10 +131,26 @@ def load_windows(path: Path, aois: dict[str, dict]) -> list[dict[str, str]]:
     return rows
 
 
+def _https_url(url: str):
+    parsed = urlparse(url)
+    if (parsed.scheme != "https" or not parsed.hostname or
+            parsed.username is not None or parsed.password is not None):
+        raise ValueError("Planet requests require HTTPS URLs without embedded credentials")
+    # Evaluate port here so malformed ports are rejected before any request.
+    parsed.port
+    return parsed
+
+
+def _planet_origin(parsed) -> bool:
+    return (parsed.scheme == "https" and parsed.hostname == "api.planet.com" and
+            parsed.port in {None, 443} and parsed.username is None and parsed.password is None)
+
+
 class _SafeRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = _https_url(newurl)
         redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
-        if redirected and urlparse(newurl).hostname != "api.planet.com":
+        if redirected and not _planet_origin(parsed):
             # Request.remove_header clears both ordinary and unredirected
             # headers on supported Python versions.
             redirected.remove_header("Authorization")
@@ -150,6 +166,7 @@ class PlanetClient:
         self.before_request = before_request
 
     def _request(self, request: Request, url: str, *, json_response: bool):
+        retryable = request.get_method() in {"GET", "HEAD", "OPTIONS", "TRACE", "PUT", "DELETE"}
         for attempt in range(3):
             try:
                 if self.before_request is not None:
@@ -161,8 +178,9 @@ class PlanetClient:
                 return response
             except HTTPError as exc:
                 transient = exc.code == 429 or 500 <= exc.code <= 599
-                if transient and attempt < 2:
+                if retryable and transient and attempt < 2:
                     delay = retry_after_seconds(exc.headers.get("Retry-After"))
+                    exc.close()
                     time.sleep(min(120.0, delay if delay is not None else 2 ** attempt))
                     continue
                 detail = ""
@@ -185,14 +203,14 @@ class PlanetClient:
                     exc.close()
                 raise PlanetAPIError(exc.code, urlparse(url).path, detail) from exc
             except URLError as exc:
-                if attempt < 2:
+                if retryable and attempt < 2:
                     time.sleep(min(120.0, 2 ** attempt))
                     continue
                 raise RuntimeError(f"Planet API connection failed at {urlparse(url).path}: {exc.reason}") from exc
         raise RuntimeError("Planet request retry loop exhausted")
 
     def json(self, method: str, url: str, body: dict | None = None) -> dict:
-        if urlparse(url).scheme != "https" or urlparse(url).hostname != "api.planet.com":
+        if not _planet_origin(_https_url(url)):
             raise ValueError("Authenticated requests must target https://api.planet.com")
         data = None if body is None else json.dumps(body).encode("utf-8")
         request = Request(url, data=data, method=method, headers={
@@ -203,10 +221,8 @@ class PlanetClient:
         return self._request(request, url, json_response=True)
 
     def open_download(self, url: str):
-        parsed = urlparse(url)
-        if parsed.scheme != "https" or not parsed.hostname:
-            raise ValueError("Basemaps Quad has no HTTPS download link")
-        headers = {"Authorization": "api-key " + self.api_key} if parsed.hostname == "api.planet.com" else {}
+        parsed = _https_url(url)
+        headers = {"Authorization": "api-key " + self.api_key} if _planet_origin(parsed) else {}
         return self._request(Request(url, headers=headers), url, json_response=False)
 
 

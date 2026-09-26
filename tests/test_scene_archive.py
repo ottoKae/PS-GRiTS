@@ -3,8 +3,10 @@ import io
 import json
 import tempfile
 import unittest
+from contextlib import nullcontext
+from http.client import IncompleteRead
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 import pyarrow.parquet as pq
@@ -28,12 +30,15 @@ def write_csv(path: Path, rows: list[dict]):
         writer.writerows(rows)
 
 
-def tiff_bytes(count: int, transform: Affine) -> bytes:
+def tiff_bytes(count: int, transform: Affine, *, quality: bool = False) -> bytes:
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "asset.tif"
         data = np.stack([np.full((8, 9), index + 1, dtype="uint16") for index in range(count)])
+        if quality:
+            data = np.zeros((8, 8, 9), dtype="uint8")
+            data[0], data[6] = 1, 100
         with rasterio.open(path, "w", driver="GTiff", width=9, height=8, count=count,
-                           dtype="uint16", crs="EPSG:32617", transform=transform) as target:
+                           dtype=data.dtype, crs="EPSG:32617", transform=transform) as target:
             target.write(data)
         return path.read_bytes()
 
@@ -87,7 +92,7 @@ class SceneArchiveTest(unittest.TestCase):
         transform = Affine(3, 0.2, 500000, 0.1, -3, 9900000)
         payloads = {
             "image": (tiff_bytes(8, transform), "scene-1_8b_sr.tif", "ortho_analytic_8b_sr"),
-            "quality": (tiff_bytes(8, transform), "scene-1_udm2.tif", "ortho_udm2"),
+            "quality": (tiff_bytes(8, transform, quality=True), "scene-1_udm2.tif", "ortho_udm2"),
             "xml": (b"<root/>", "scene-1.xml", "ortho_analytic_8b_xml"),
             "metadata": (json.dumps({"id": "scene-1", "properties": {
                 "acquired": "2025-01-10T10:00:00Z", "cloud_cover": 0.2}}).encode(),
@@ -240,6 +245,84 @@ class SceneArchiveTest(unittest.TestCase):
         second.record(second_attempt, 10)
         second.finish(second_attempt, state="committed")
         self.assertEqual(second.used_bytes(), 10)
+
+    def test_received_bytes_survive_write_or_accounting_failure(self):
+        archive = SceneArchive(self.root)
+        original_open = Path.open
+        writer = Mock()
+        writer.__enter__ = Mock(return_value=writer)
+        writer.__exit__ = Mock(return_value=False)
+        writer.write.side_effect = OSError("fixture disk write failure")
+
+        def fail_write(path, *args, **kwargs):
+            if path.name == "asset.part" and args == ("wb",):
+                return writer
+            return original_open(path, *args, **kwargs)
+
+        for failure in ("write", "accounting", "partial_read"):
+            with self.subTest(failure=failure):
+                budget = TransferBudget(self.root, canary_id=failure, budget_bytes=8)
+                stream = io.BytesIO(b"1234")
+                if failure == "partial_read":
+                    stream = Mock(read=Mock(side_effect=IncompleteRead(b"1234")))
+                with (patch.object(Path, "open", fail_write) if failure == "write" else nullcontext()), (
+                        patch.object(budget, "record", side_effect=OSError("fixture ledger failure"))
+                        if failure == "accounting" else nullcontext()):
+                    with self.assertRaises((OSError, IncompleteRead)):
+                        archive.receive_object(stream, budget=budget, source_key=failure,
+                                               original_filename="x.json", media_type=None,
+                                               expected_size=8, expected_sha256=None, max_asset_bytes=8)
+                if failure != "partial_read":
+                    self.assertEqual(stream.tell(), 4)
+                restarted = TransferBudget(self.root, canary_id=failure, budget_bytes=8)
+                self.assertEqual(restarted.used_bytes(), 8 if failure == "accounting" else 4)
+                attempt = restarted.report()["attempts"][0]
+                self.assertEqual(attempt["state"], "active" if failure == "accounting" else "failed")
+                self.assertEqual(attempt["released_bytes"], 0 if failure == "accounting" else 4)
+        self.assertFalse(list((self.root / "objects").glob("*/*")))
+
+    def test_registration_and_commit_require_profile_asset_types(self):
+        from test_scene_cube_plan import add_observation
+
+        archive = SceneArchive(self.root)
+        for profile, role, asset_type in (("sr8", "image", "ortho_analytic_8b"),
+                                           ("sr4", "image", "ortho_analytic_8b_sr"),
+                                           ("visual", "image", "ortho_analytic_4b_sr"),
+                                           ("sr8", "quality", "ortho_udm"),
+                                           ("sr8", "xml", "ortho_analytic_4b_xml"),
+                                           ("sr8", "metadata", "invented_metadata")):
+            with self.subTest(profile=profile, role=role):
+                with self.assertRaisesRegex(ValueError, "asset type mismatch"):
+                    archive.register_asset(scene_id="scene-1", role=role, asset_type=asset_type,
+                                           profile=profile, processing={"extent_mode": "full_scene"},
+                                           object_record={}, original_filename="unused", media_type=None)
+        add_observation(archive, "scene-1")
+        with archive.connect() as db:
+            roles = {row["role"]: row["asset_id"] for row in db.execute("SELECT * FROM assets")}
+            db.execute("UPDATE assets SET asset_type='ortho_analytic_8b' WHERE role='image'")
+        with self.assertRaisesRegex(ValueError, "sr8 image asset type mismatch"):
+            archive.commit_observation(scene_id="scene-1", profile="sr8",
+                                       processing={"extent_mode": "full_scene"}, roles=roles)
+
+    def test_mismatched_roles_or_processing_cannot_replace_active_observation(self):
+        from test_scene_cube_plan import add_observation
+
+        archive = SceneArchive(self.root)
+        original = add_observation(archive, "scene-1")
+        with archive.connect() as db:
+            roles = {row["role"]: row["asset_id"] for row in db.execute("SELECT * FROM assets")}
+        swapped = {**roles, "image": roles["quality"], "quality": roles["image"]}
+        for supplied, processing, error in (
+                (swapped, {"extent_mode": "full_scene"}, "mismatched asset role"),
+                (roles, {"extent_mode": "clip"}, "processing identity")):
+            with self.subTest(error=error):
+                with self.assertRaisesRegex(ValueError, error):
+                    archive.commit_observation(scene_id="scene-1", profile="sr8",
+                                               processing=processing, roles=supplied)
+                with archive.connect() as db:
+                    self.assertEqual([row[0] for row in db.execute(
+                        "SELECT observation_id FROM active_observations")], [original])
+                    self.assertEqual(db.execute("SELECT COUNT(*) FROM observations").fetchone()[0], 1)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,8 @@
+{
+  "type": "FeatureCollection",
+  "features": [{
+    "type": "Feature",
+    "properties": {"plot_id": "example-plot", "aoi_id": "example-aoi", "synthetic": true},
+    "geometry": {"type": "Polygon", "coordinates": [[[-81.01, -1.01], [-80.99, -1.01], [-80.99, -0.99], [-81.01, -0.99], [-81.01, -1.01]]]}
+  }]
+}

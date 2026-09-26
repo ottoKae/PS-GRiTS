@@ -1,14 +1,15 @@
 ---
 name: ps-grits-stand-downloads
-description: Plan, execute, resume, verify, and audit PS-GRiTS Planet Monthly Basemap Quad-to-Zarr and event-window PSScene SR TIFF downloads.
+description: Plan, execute, resume, verify, and audit PS-GRiTS Planet Basemap Quad-to-Zarr and PSScene TIFF with optional gridded Zarr archives.
 ---
 
 # PS-GRiTS Stand Downloads
 
-Operate the repository's two production paths without mixing their products, storage, budgets, or completion counts:
+Operate the repository paths without mixing their products, storage, budgets, or completion counts:
 
-- Monthly Basemap: complete Quad → B0/Smonth Zarr for long monthly histories.
-- PSScene: complete Scene → original 8-band SR TIFF, UDM2, XML, and item JSON for event-window validation.
+- Basemap: complete Quad → independent native Zarr + Parquet, with weekly, biweekly, monthly or quarterly selection from provider metadata.
+- Legacy monthly Visual Basemap: complete Quad → B0/Smonth Zarr for existing monthly archives.
+- PSScene: complete Scene → original 8-band SR TIFF, UDM2, XML, and item JSON; optionally build a separate gridded Zarr + Parquet archive.
 
 Use the repository virtual environment and read [README.md](../../../README.md) plus the relevant command `--help` before execution. Detailed contracts live in [the B0 plan](../../../docs/b0_production_plan.md) and [the Scenes implementation](../../../docs/scenes_tiff_parquet_implementation.md).
 
@@ -17,7 +18,7 @@ Use the repository virtual environment and read [README.md](../../../README.md) 
 PS-GRiTS reads `PL_API_KEY` only from the current process. On Windows, first import the value already stored for the current user:
 
 ~~~powershell
-$repo = 'D:/Project/claude-demo/data_pipeline/PS-GRiTS'
+$repo = '.'
 $exe = Join-Path $repo '.venv/Scripts/psgrits.exe'
 $env:PL_API_KEY = [Environment]::GetEnvironmentVariable('PL_API_KEY', 'User')
 if (-not $env:PL_API_KEY) { throw 'PL_API_KEY is not configured for this Windows user.' }
@@ -38,7 +39,13 @@ If User scope is also empty, obtain the key from Planet **My Settings / User Set
 
 Keep Basemap and PSScene output roots separate. Resume with the same plan and root. Do not delete ledgers, create a new budget identity to evade consumed bytes, or reinterpret pending data as success.
 
-## Monthly Basemap
+## Basemap cadence selection
+
+Use `basemap-catalog → basemap-plan → basemap-fetch → basemap-verify` for new native archives. Repeat `--cadence weekly`, `--cadence biweekly`, `--cadence monthly`, or `--cadence quarterly` on catalog to select a union of provider intervals. Omitting cadence retains all available intervals. Historical/custom `semiannual`, `annual`, `custom`, and `unknown` are explicit compatibility choices; do not promise unavailable products or infer cadence from query-window length. Period and product metadata remain part of provenance and independent stores.
+
+Monthly and quarterly Visual have real download evidence. Weekly/biweekly currently have offline validation only; provider availability and authorization must be checked per account. Independent confidence, UDM2, and provenance attachments are not yet acquired by this new main-image path.
+
+## Legacy monthly Visual Basemap
 
 Use:
 
@@ -61,9 +68,13 @@ catalog → freeze selected=true → scene-plan → scene-fetch preview → scen
 
 The default `sr8` profile is `PSScene / analytic_8b_sr_udm2`: 8-band SR TIFF, UDM2 TIFF, analytic XML, and item metadata JSON. Current production scope is `full_scene`; do not invent clip support or convert these originals to B0 Zarr.
 
-`scene-plan` requires an explicit cumulative response-body budget, maximum asset size, and minimum free disk. Save the exact returned `plan` and `plan_id`. `scene-fetch --max-items N` takes the next N incomplete scenes, unlike Basemap's prefix semantics.
+`scene-plan` requires an explicit cumulative response-body budget, maximum asset size, and minimum free disk. Save the exact returned `plan` and `plan_id`. `scene-fetch --max-items N` resumes any unfinished frozen submission first, otherwise takes the next N incomplete scenes, unlike Basemap's prefix semantics.
 
 On recovery, preserve request, submission, and provider order identities. If an `order_id` exists, poll or refresh links from that order; do not POST a duplicate because a wait timed out or a signed link expired. Partial, failed, retried, and interrupted response bytes remain charged to the plan budget.
+
+Unknown POST outcomes are not automatically retried: reconcile existing orders before another submission. Changes to a registered source plan must be rejected before any request.
+
+`scene-fetch` alone keeps TIFF originals. Add `--cube-output` and an explicit valid grid to build each committed batch into separate Zarr; originals remain available. For already downloaded TIFFs, use `scene-cube-plan → scene-cube-build → scene-cube-verify` locally. Source and cube roots must be separate and non-nested. There is no automatic TIFF deletion or Zarr-only download mode.
 
 The 2026-09-21 W16 canary verified 8/8 scenes and 32/32 assets with about 6.01 GiB received. This supports bounded SR8 full-scene work; it does not validate other profiles, clip, or large parallel runs.
 

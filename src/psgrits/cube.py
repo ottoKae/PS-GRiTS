@@ -327,8 +327,32 @@ def verify_active_components(root: Path) -> list[dict]:
         try:
             metadata = json.loads((root / row["metadata_path"]).read_text(encoding="utf-8"))
             group = zarr.open_group(str(root / row["store_path"]), mode="r")[row["component"]]
+            header = metadata["header"]
+            count, height, width = (header[key] for key in ("count", "height", "width"))
+            if any(type(value) is not int or value < 1 for value in (count, height, width)):
+                raise ValueError("Invalid committed raster dimensions")
+            variables = {f"{kind}_{index}" for index in range(1, count + 1) for kind in ("band", "mask")}
+            if set(metadata["window_hashes"]) != variables or set(group.array_keys()) != variables:
+                raise ValueError("Incomplete committed array hash coverage")
             for variable, windows in metadata["window_hashes"].items():
                 array = group[variable]
+                if array.ndim != 3 or array.shape[1:] != (height, width) or not 0 <= row["slot"] < array.shape[0]:
+                    raise ValueError("Committed raster dimensions differ from provenance")
+                # Existing yearly arrays can receive later months with different
+                # ingestion windows; hash coverage follows provenance, not chunks.
+                origins = [window for window in windows if window["row"] == 0 and window["col"] == 0]
+                if len(origins) != 1:
+                    raise ValueError("Missing or duplicate committed origin window")
+                block_height, block_width = origins[0]["height"], origins[0]["width"]
+                if (type(block_height) is not int or type(block_width) is not int
+                        or not 1 <= block_height <= height or not 1 <= block_width <= width):
+                    raise ValueError("Invalid committed hash window dimensions")
+                expected = {(r, c, min(block_height, height - r), min(block_width, width - c))
+                            for r in range(0, height, block_height) for c in range(0, width, block_width)}
+                actual = [tuple(window[key] for key in ("row", "col", "height", "width")) for window in windows]
+                if (len(actual) != len(expected) or set(actual) != expected
+                        or any(type(value) is not int for bounds in actual for value in bounds)):
+                    raise ValueError("Incomplete or duplicate committed window hash coverage")
                 for window in windows:
                     r, c = window["row"], window["col"]
                     data = array[row["slot"], r:r + window["height"], c:c + window["width"]]
@@ -336,7 +360,7 @@ def verify_active_components(root: Path) -> list[dict]:
                     checked += 1
                     if digest != window["sha256"]:
                         errors.append(f"{variable}@{r},{c}")
-        except (OSError, KeyError, ValueError) as exc:
+        except (OSError, KeyError, ValueError, TypeError) as exc:
             errors.append(f"unreadable:{type(exc).__name__}")
         results.append({"commit_key": row["commit_key"], "month": row["month"],
                         "mosaic_id": row["mosaic_id"], "quad_id": row["quad_id"],

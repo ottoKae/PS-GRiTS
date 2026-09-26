@@ -1,0 +1,149 @@
+{
+  "format": "psgrits-publication-preparation",
+  "record_scope": "Pre-publication validation snapshot; subsequent commit and push status is recorded by Git and the remote main branch.",
+  "completed_date": "2026-09-27",
+  "prior_baseline_commit": "80e95d432bc6e106c83f73914fa8cd5f72e1c6b7",
+  "baseline_included_uncommitted_work": true,
+  "resolved_findings": [
+    "R01",
+    "R02",
+    "R03",
+    "R04",
+    "R05",
+    "R06",
+    "R07",
+    "R08",
+    "R09",
+    "R10",
+    "R11",
+    "R12",
+    "R13"
+  ],
+  "extra_regressions": [
+    "legacy yearly store ingestion window size changes",
+    "observation role/asset and processing binding"
+  ],
+  "basemap_cadences": {
+    "regular": [
+      "weekly",
+      "biweekly",
+      "monthly",
+      "quarterly"
+    ],
+    "compatibility": [
+      "semiannual",
+      "annual",
+      "custom",
+      "unknown"
+    ],
+    "selection": "repeatable OR filter; omitted means no cadence filter",
+    "basis": "provider interval, independent of acquired-date window",
+    "live_verified": [
+      "monthly Visual",
+      "quarterly Visual"
+    ],
+    "weekly_biweekly_validation": "offline fixtures only"
+  },
+  "scenes_outputs": [
+    "TIFF original",
+    "TIFF original plus automatic Zarr",
+    "offline TIFF-to-Zarr"
+  ],
+  "verification": {
+    "unit_tests": 130,
+    "unit_result": "OK",
+    "seconds": 83.566,
+    "xarray_included": true,
+    "pipeline": "PASS",
+    "pip_check": "PASS",
+    "python_files_parsed": 71,
+    "wheel_build": "PASS",
+    "wheel_module_count": 28,
+    "wheel_import_cli": "PASS",
+    "publication_scan": "Git index and source ZIP; limited pattern scan, not full history",
+    "publication_scan_result": {
+      "accepted": true,
+      "files": 114,
+      "findings": 0
+    },
+    "staged_diff_check": "PASS"
+  },
+  "privacy": {
+    "tracked_private_files_removed_from_index": 31,
+    "original_files_retained": true,
+    "synthetic_config_files": 5,
+    "redacted_documents_with_local_backups": 23,
+    "old_history_rewritten": false,
+    "public_source_archive_contains_git_history": false
+  },
+  "local_log_sha256": {
+    "unittest_final.log": "53fdf7e11f61d2fac57e7aaef00dbce7a671ac756e41a6eee6f3f3fae83950af",
+    "pipeline_final.log": "37faf779320176ae0955e823214b2103383f5f36dc7168f043c16a7ff9a6ae53",
+    "wheel_build.log": "3da7f3268f6c9aaa332a917ef64002c001c3a56e37eff6a0892e15c785a8d579"
+  },
+  "live_planet_orders_created": 0,
+  "imagery_downloads": 0,
+  "git_commit_created": false,
+  "remote_push_performed": false,
+  "production_worktree_sha256": {
+    "src/psgrits/__init__.py": "25e1c9375d6219f09212e707abff79f147e455480b7dec1b63642820295751b3",
+    "src/psgrits/b0_archive.py": "bca2a000f4ac859190712df34541a2ebdf2c2733eda4008bebfe8247cf011ea9",
+    "src/psgrits/basemap_archive.py": "3c3ca082dae0dc48615d5d90d1ee0fd27e96660af49cb7d34e47827edfb96407",
+    "src/psgrits/basemap_download.py": "fa76f7b6ff0dabf34d300d540e9ea70abf14c0c0137def33847359208f07980d",
+    "src/psgrits/basemap_plan.py": "5dd8c875f9058e3dc6152be61106d73e59f0e1878b4cc441e93acb89c3835844",
+    "src/psgrits/canary.py": "469019e6d36ed9cb5a37cb9afd73b96b31807876abc38d7674cf947eb27067f1",
+    "src/psgrits/cli.py": "bace5f49f3418a3ffbee3fc14bcf000b57fa21d579f4772353ed4263dee52085",
+    "src/psgrits/cog_quads.py": "07944d6a27c40a2182b276e7d1433e736b78366cd095e0494bee88db6c255ebf",
+    "src/psgrits/core.py": "00be4dcb38f1935a54487732f0aa1d78c2a752ecfa692f8f741f5c509bfccb1a",
+    "src/psgrits/cube.py": "fd73d5f1f6988fc65e838ba7f12725d8672b6e53d3c1b93cd6957e9d177ee276",
+    "src/psgrits/direct_quads.py": "82e1d9ae44ba6983740bbba9b47d9a3b1616a89f3cc2f6a3b97e1032d817b9d2",
+    "src/psgrits/quad_orders.py": "389d83913719a1ba7c8a0a28b1f84c6d2fc2990182369eb7f4e95745be34d8c6",
+    "src/psgrits/quad_quality.py": "0500bd7435ea9eb5a7dace976321719263c7f33f0cff5629c04a1f2b32f829b7",
+    "src/psgrits/quads.py": "94b74a980f2aea6dd7332fa1b2887d90a73df5b102ad1bbc302049f2e6f08c7f",
+    "src/psgrits/resource_guard.py": "2301c651be2418c5b0eb66d0f2dff49d0f6e86acab5340798839477576b3d1a6",
+    "src/psgrits/scene_archive.py": "d2afef54a81133849c9c01b4563de6dbe1c12a1c505ce546190a967a6c354ab1",
+    "src/psgrits/scene_area.py": "7ddd263d8f8066d0b55e63cc6d86dadd89c30378cced2b27f3642126abb9d4f9",
+    "src/psgrits/scene_cube.py": "f246842c2175ab257d649502e6f8ffcb46cb2559fcaf9d0fd673fa41a5498283",
+    "src/psgrits/scene_cube_plan.py": "6fee4a23115606faf617f7371202c4ed495812849aca444d079acd27ffd00bbd",
+    "src/psgrits/scene_cube_reader.py": "e5857667e055933b357d8228da4054df5613d6007bdde40fbd2c140b376799e0",
+    "src/psgrits/scene_fetch_cube.py": "e86a90eead254ce8cf275eb023a3067187b4681d9747bed262ce395e93011947",
+    "src/psgrits/scene_index.py": "fbcb09d1b59201f49e0299dd5f17c82664a59e88b02fa7b669097228819f7c7c",
+    "src/psgrits/scene_orders.py": "76158affc4965571b72ef17c1c8f32f71f8a600b08681163aed952d275e3637b",
+    "src/psgrits/scene_preview.py": "f54ff02ed730ba95fb22428dad931ba94c90ba2843ba632c2d601bd2b0627040",
+    "src/psgrits/scene_products.py": "397866978e05d50ed6779ddea40b559e0de4cb9f3143efc2945746acc71e47c3",
+    "src/psgrits/scene_quality.py": "a800f2575b8cfb158696874e4788f676e602e8a44786fa0c74a74f8beeb545e2",
+    "src/psgrits/scene_reader.py": "3b2ca70b16cfa6b5a101485575d2a16ef15213edc5830fc62584f8cc4a6b7b40",
+    "src/psgrits/scene_verify.py": "98af3b9b67f8540b7a0a68cd99e36656a1ac1a7ff660d093947ac8b99c977598"
+  },
+  "production_published_sha256": {
+    "src/psgrits/__init__.py": "a2a27db00ad3224f097be84103414bdb2b8b02e1ef931c48ee1e7c64398fc9b4",
+    "src/psgrits/b0_archive.py": "235e21da569132dcbecae336a04506dbfdf218ac69364a680738dd7dbc316ead",
+    "src/psgrits/basemap_archive.py": "3c3ca082dae0dc48615d5d90d1ee0fd27e96660af49cb7d34e47827edfb96407",
+    "src/psgrits/basemap_download.py": "fa76f7b6ff0dabf34d300d540e9ea70abf14c0c0137def33847359208f07980d",
+    "src/psgrits/basemap_plan.py": "5dd8c875f9058e3dc6152be61106d73e59f0e1878b4cc441e93acb89c3835844",
+    "src/psgrits/canary.py": "11eec8c43134281034c9440e442fada55f90748105d9b5c52e54b43b0b0f848e",
+    "src/psgrits/cli.py": "1f7773ab21b5d419398411d6c5b8a9df5015b64cae898cf740c7c90daa9da9dd",
+    "src/psgrits/cog_quads.py": "59e6bc2300f38816bf97d79a8c7f820ce41bb300c78f4102d024333c6d29b21e",
+    "src/psgrits/core.py": "d71fe1a370c58eb361087f39653b2a807b60cdece4b37e269e69b73e564f997d",
+    "src/psgrits/cube.py": "1ec8a82b4474ca2d73b07381849932842c682ca1f1f5be16c98eb9f9fd25e290",
+    "src/psgrits/direct_quads.py": "202ea442091c155e202fda5c09390d5f7532820d305fcb7d37fb1276ef7bb52d",
+    "src/psgrits/quad_orders.py": "78a669120455c88fd478ecbd42ccd0ad19b8c4d1e0a5e56f6cdb7d217d3e0ec4",
+    "src/psgrits/quad_quality.py": "51a9349ecdc9cba3755c10986e3266ffa69043cd8189540ae3d47f191a59fea1",
+    "src/psgrits/quads.py": "28275276ba59b1a89de76658e6f05f3c5ac070bb43c2803e95784868a56aebfb",
+    "src/psgrits/resource_guard.py": "dd5d5761ffc64960e30357acfaea2dc061e6f58d0214433c80d23cbf257a0fa2",
+    "src/psgrits/scene_archive.py": "48aa520b5b505f63560ea5f58c667ae2128a1fc641afb6537300cb5980a42ce4",
+    "src/psgrits/scene_area.py": "7ddd263d8f8066d0b55e63cc6d86dadd89c30378cced2b27f3642126abb9d4f9",
+    "src/psgrits/scene_cube.py": "f246842c2175ab257d649502e6f8ffcb46cb2559fcaf9d0fd673fa41a5498283",
+    "src/psgrits/scene_cube_plan.py": "6fee4a23115606faf617f7371202c4ed495812849aca444d079acd27ffd00bbd",
+    "src/psgrits/scene_cube_reader.py": "e5857667e055933b357d8228da4054df5613d6007bdde40fbd2c140b376799e0",
+    "src/psgrits/scene_fetch_cube.py": "e86a90eead254ce8cf275eb023a3067187b4681d9747bed262ce395e93011947",
+    "src/psgrits/scene_index.py": "efd95b9663b2b2ac2ace02601a7e7f3f1f0a69fb131744ee80c9e4d17c48e533",
+    "src/psgrits/scene_orders.py": "2a5d9ac07f8ee72cfbc407a070a5b503612ab9dc2074c37401ecc36905920d9c",
+    "src/psgrits/scene_preview.py": "58c54a4586a8bfc6a9b48202c7c360ac83056250ab732b39d119c8653fae5ee6",
+    "src/psgrits/scene_products.py": "626b446b0184def1663a5f6cb2951d521c1c84ea951be4708222bac15488c582",
+    "src/psgrits/scene_quality.py": "2c6050f3d64ee7302d35f622c843fd6a4ab1aec994353ff12b4ffc865c4332d1",
+    "src/psgrits/scene_reader.py": "df2d4450f7a6a79bc0a032d710df4508493133f83f35ae4b611482e1c232bf0d",
+    "src/psgrits/scene_verify.py": "693e5ec71cc9f925f82bb54f775fdcf431bf7cb8c88586e5aacdc0cdafe7ce86"
+  },
+  "line_endings": "Git normalizes published text to LF; tested worktree and published hashes are both recorded."
+}

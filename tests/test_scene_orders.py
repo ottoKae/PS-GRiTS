@@ -1,3 +1,4 @@
+import copy
 import csv
 import hashlib
 import io
@@ -10,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.request import Request
 from urllib.request import urlopen
+from unittest.mock import Mock, patch
 
 import numpy as np
 import rasterio
@@ -224,6 +226,26 @@ class SceneOrderTest(unittest.TestCase):
             fetch_plan(client, archive=archive, plan=self.plan, max_items=1,
                        poll_seconds=1, max_wait_seconds=1, execute=True)
         self.assertEqual(client.posts, 1)
+        with archive.connect() as db:
+            self.assertEqual(db.execute("SELECT state FROM submissions").fetchone()[0], "post_unknown")
+
+    def test_changed_plan_is_rejected_before_any_request(self):
+        archive, client = SceneArchive(self.root), Mock()
+        for field, value in (("selected_scene_ids", ["outside-frozen-plan"]),
+                             ("profile", "visual"),
+                             ("budget", {**self.plan["budget"], "hard_source_byte_upper_bound": 1})):
+            with self.subTest(field=field):
+                plan = copy.deepcopy(self.plan)
+                plan[field] = value
+                with self.assertRaisesRegex(ValueError, "registered archive plan"):
+                    fetch_plan(client, archive=archive, plan=plan, max_items=1,
+                               poll_seconds=1, max_wait_seconds=1, execute=True)
+        with patch.object(archive, "plan", return_value=plan):
+            with self.assertRaisesRegex(ValueError, "content hash"):
+                fetch_plan(client, archive=archive, plan=plan, max_items=1,
+                           poll_seconds=1, max_wait_seconds=1, execute=True)
+        client.json.assert_not_called()
+        client.open_download.assert_not_called()
 
     def test_wait_timeout_resumes_bound_order_without_second_post(self):
         client = _WaitingClient()

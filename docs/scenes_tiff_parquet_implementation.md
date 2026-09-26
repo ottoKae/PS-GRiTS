@@ -51,7 +51,7 @@ TIFF 不一定是 COG。读取实际布局并记录；不因为扩展名为 `.ti
 
 现有 Basemap 的 B0/Smonth、年度月槽和归档目录继续使用；Scenes 使用独立输出根、身份和数据表，避免把 `scene_id` 填进 `quad_id` 字段。
 
-建议新增配置放在 `config/scenes/<job>/`；建议数据根为 `D:/PlanetScope_plot_validation/PSScene_archive`。这些是建议路径，不是已下载数据的位置。
+建议新增配置放在 `config/scenes/<job>/`；建议数据根为 `local-data/PSScene_archive`。这些是建议路径，不是已下载数据的位置。
 
 ## 3. 文件夹设计
 

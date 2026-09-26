@@ -1,3 +1,0 @@
-﻿label_id,plot_id,month,role,source,status
-W16_007360_original,W16_007360,2020-03,existing_reference_month,D:\Project\claude-demo\methods\windowed_CUSUM_pixelwise\runs\review_window_polygons_20260916_v2\review_window_polygons.gpkg,preserved_from_source
-W16_007360_user_2026-01,W16_007360,2026-01,meaning_pending,user_instruction_2026-09-17,user_supplied

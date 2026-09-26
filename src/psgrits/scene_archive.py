@@ -12,6 +12,7 @@ import time
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from http.client import IncompleteRead
 from pathlib import Path
 
 from .resource_guard import BudgetExceeded, TransferBudget, ensure_free_space
@@ -20,6 +21,13 @@ from .scene_products import TRANSFORM_ENCODING, affine6, canonical_json, digest,
 
 SCHEMA_VERSION = 1
 RECEIVE_BLOCK = 1 << 20
+
+
+def validate_asset_type(profile: str, role: str, asset_type: str | None) -> None:
+    config = profile_config(profile)
+    expected = config.get(f"{role}_asset_type")
+    if role not in config["required_roles"] or asset_type != expected:
+        raise ValueError(f"{profile} {role} asset type mismatch: expected {expected!r}, found {asset_type!r}")
 
 
 def utc_now() -> str:
@@ -297,6 +305,13 @@ class SceneArchive:
                 raise KeyError(f"Unknown plan: {plan_id}")
         return request_hash
 
+    def validate_plan(self, plan: dict) -> None:
+        if self.plan(plan["plan_id"]) != plan:
+            raise ValueError("Requested source plan differs from the registered archive plan")
+        if digest({key: value for key, value in plan.items()
+                   if key not in {"plan_id", "created_utc"}})[:20] != plan["plan_id"]:
+            raise ValueError("Source plan content hash mismatch")
+
     def start_submission(self, plan_id: str, request_hash: str, *, reason: str) -> str:
         submission_id = uuid.uuid4().hex
         now = utc_now()
@@ -370,6 +385,8 @@ class SceneArchive:
             if not order:
                 raise KeyError(order_id)
         path = self.root / "orders" / order["request_hash"] / "deliveries" / order_id / "manifest.json"
+        if path.exists() and json.loads(path.read_text(encoding="utf-8")) != manifest:
+            raise ValueError(f"Previously saved order manifest changed: {order_id}")
         _atomic_json(path, manifest)
         relpath = str(path.relative_to(self.root)).replace("\\", "/")
         with self.connect() as db:
@@ -398,22 +415,32 @@ class SceneArchive:
         part = incoming / "asset.part"
         received, source_hash = 0, hashlib.sha256()
         md5_hash = hashlib.md5() if expected_md5 else None
-        complete = False
+        complete, accounted = False, True
         try:
             with part.open("wb") as output:
                 while received < allowance:
                     next_size = min(RECEIVE_BLOCK, allowance - received)
                     ensure_free_space(self.root, reserve_gib=min_free_gib, additional_bytes=next_size)
-                    block = stream.read(next_size)
+                    interrupted = None
+                    try:
+                        block = stream.read(next_size)
+                    except IncompleteRead as exc:
+                        block, interrupted = exc.partial, exc
                     if not block:
+                        if interrupted is not None:
+                            raise interrupted
                         complete = True
                         break
+                    received += len(block)
+                    accounted = False
+                    budget.record(attempt_id, received)
+                    accounted = True
                     output.write(block)
                     source_hash.update(block)
                     if md5_hash:
                         md5_hash.update(block)
-                    received += len(block)
-                    budget.record(attempt_id, received)
+                    if interrupted is not None:
+                        raise interrupted
             if expected_size is not None:
                 if received != expected_size:
                     raise RuntimeError(f"Source length mismatch: {received}!={expected_size}")
@@ -449,7 +476,9 @@ class SceneArchive:
         except BudgetExceeded:
             raise
         except Exception as exc:
-            budget.finish(attempt_id, state="failed", reason=type(exc).__name__)
+            # Uncertain accounting keeps the active reservation charged across retries.
+            if accounted:
+                budget.finish(attempt_id, state="failed", reason=type(exc).__name__)
             raise
         finally:
             shutil.rmtree(incoming, ignore_errors=True)
@@ -459,6 +488,7 @@ class SceneArchive:
                        media_type: str | None, profile: str) -> dict:
         if role not in {"image", "quality", "xml", "metadata"}:
             raise ValueError(f"Unknown scene asset role: {role}")
+        validate_asset_type(profile, role, asset_type)
         source_sha256 = object_record["source_sha256"]
         processing_id = digest(processing)
         scene_key = f"PSScene:{scene_id}"
@@ -543,14 +573,19 @@ class SceneArchive:
         with self.connect() as db:
             assets = {row["role"]: row for row in db.execute(
                 f"SELECT * FROM assets WHERE asset_id IN ({','.join('?' for _ in roles)})", tuple(roles.values()))}
-            if set(roles) - set(assets):
+            if any(role not in assets or assets[role]["asset_id"] != asset_id
+                   for role, asset_id in roles.items()):
                 raise ValueError("Observation references an unknown or mismatched asset role")
             scene_key = f"PSScene:{scene_id}"
+            observation_processing_id = digest(processing)
             if any(row["scene_key"] != scene_key or row["integrity_status"] != "verified" for row in assets.values()):
                 raise ValueError("Observation assets must be verified and belong to one scene")
+            if any(row["processing_id"] != observation_processing_id for row in assets.values()):
+                raise ValueError("Observation assets must match the observation processing identity")
+            for role, asset in assets.items():
+                validate_asset_type(profile, role, asset["asset_type"])
             if config["quality_asset_type"] and assets["image"]["grid_id"] != assets["quality"]["grid_id"]:
                 raise ValueError("Image and UDM2 grids differ; align only as a derived result")
-            observation_processing_id = digest(processing)
             observation_id = digest({"scene_key": scene_key, "profile": profile,
                                      "observation_processing_id": observation_processing_id,
                                      "roles": sorted(roles.items())})

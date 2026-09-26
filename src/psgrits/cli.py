@@ -5,9 +5,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import sys
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -161,10 +163,212 @@ def _download(args) -> int:
     return 0
 
 
+def _basemap(args) -> int:
+    """Cadence-independent commands; the existing monthly commands stay unchanged."""
+    from .basemap_plan import catalog_basemaps, load_candidates, load_plan, make_plan, write_candidates
+
+    if args.command == "basemap-catalog":
+        aois = load_aois(args.aois)
+        windows = load_windows(args.windows, aois) if args.windows else []
+        rows, snapshot = catalog_basemaps(_client(), aois, windows, series_ids=args.series_id,
+                                         mosaic_ids=args.mosaic_id, all_mosaics=args.all_mosaics,
+                                         cadences=args.cadence)
+        if not args.select_all:
+            for row in rows:
+                row["selected"] = False
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        folder = args.output / "searches" / stamp
+        write_candidates(folder / "candidates.csv", rows)
+        write_json(folder / "catalog.json", snapshot)
+        print(json.dumps({"candidates": str(folder / "candidates.csv"), "catalog": str(folder / "catalog.json"),
+                          "count": len(rows), "selected": sum(row["selected"] for row in rows),
+                          "note": "Discovery only; source acquisition times, no inferred nominal periods."}, indent=2))
+        return 0
+    if args.command == "basemap-plan":
+        if not 0 < args.budget_gib * 1024 ** 3 <= 2 ** 63 - 1:
+            raise ValueError("--budget-gib must be finite, positive and fit the receive ledger")
+        plan = make_plan(load_candidates(args.candidates), budget_bytes=int(args.budget_gib * 1024 ** 3),
+                         max_asset_bytes=args.max_asset_mib * 1024 ** 2,
+                         min_free_gib=args.min_free_gib, chunk_size=args.chunk_size,
+                         refresh_id=uuid.uuid4().hex if args.refresh else None)
+        path = args.output / "plans" / plan["plan_id"] / "plan.json"
+        if path.exists() and load_plan(path) != plan:
+            raise ValueError("Existing frozen Basemap plan differs")
+        write_json(path, plan)
+        print(json.dumps({"plan": str(path), "plan_id": plan["plan_id"],
+                          "quad_assets": len(plan["products"]), "budget": plan["budget"]}, indent=2))
+        return 0
+
+    from .basemap_archive import publish_index, records, verify_archive
+    if args.command == "basemap-fetch":
+        from .basemap_download import fetch_basemap
+        from .resource_guard import TransferBudget
+
+        plan = load_plan(args.plan)
+        if args.max_items < 1:
+            raise ValueError("--max-items must be positive")
+        products = plan["products"][:args.max_items]
+        print(json.dumps({"plan_id": plan["plan_id"], "selected_prefix": len(products),
+                          "plan_total": len(plan["products"]), "budget": plan["budget"],
+                          "execute": args.execute, "sources": [
+                              {key: product[key] for key in ("product_id", "mosaic_id", "quad_id")}
+                              for product in products]}, indent=2))
+        if not args.execute:
+            return 0
+        client = _client()
+        # Check archive compatibility before any imagery transfer or budget mutation.
+        records(args.output)
+        stored_plan = args.output / "plans" / plan["plan_id"] / "plan.json"
+        if stored_plan.exists() and load_plan(stored_plan) != plan:
+            raise ValueError("Existing frozen Basemap plan differs")
+        write_json(stored_plan, plan)
+        limits = plan["budget"]
+        budget = TransferBudget(args.output, canary_id=plan["plan_id"], budget_bytes=limits["budget_bytes"])
+        try:
+            # ponytail: sequential ingestion; add workers only after measured transfer bottlenecks.
+            for product in products:
+                result = fetch_basemap(client, product=product, root=args.output, plan_id=plan["plan_id"],
+                                       budget=budget, max_asset_bytes=limits["max_asset_bytes"],
+                                       min_free_gib=limits["min_free_gib"], chunk_size=plan["chunk_size"],
+                                       refresh=plan.get("refresh_id") is not None)
+                print(json.dumps({key: result[key] for key in
+                                  ("representation_id", "store_path", "status", "received_bytes")}))
+        finally:
+            budget.write_report(args.output / "qa" / f"budget_{plan['plan_id']}.json")
+            if records(args.output):
+                print(f"Parquet: {publish_index(args.output)}")
+        return 0
+    if args.command == "basemap-index":
+        print(publish_index(args.output))
+        return 0
+    if args.command == "basemap-verify":
+        result = verify_archive(args.output)
+        report = {"records": result, "verified": sum(row["status"] == "verified" for row in result),
+                  "corrupt": sum(row["status"] == "corrupt" for row in result)}
+        write_json(args.report, report)
+        print(json.dumps({key: report[key] for key in ("verified", "corrupt")}, indent=2))
+        return int(report["corrupt"] > 0)
+    entries = records(args.output)
+    print(json.dumps({"observations": len(entries), "product_partitions": len({r["product_id"] for r in entries}),
+                      "entries": [{key: row[key] for key in ("product_id", "mosaic_id", "quad_id",
+                                                            "representation_id", "grid_id", "store_path")}
+                                  for row in entries]}, indent=2))
+    return 0
+
+
+def _cube_arguments(parser, *, required: bool) -> None:
+    targets = parser.add_mutually_exclusive_group(required=required)
+    targets.add_argument("--utm-epsg", type=int, help="Fixed regional EPSG:326xx/327xx analysis grid")
+    targets.add_argument("--grid", type=Path, help="Experimental explicit geobox JSON")
+    targets.add_argument("--basemap-root", type=Path, help="Exact verified Basemap comparison grid")
+    parser.add_argument("--basemap-representation-id")
+    parser.add_argument("--resolution", type=float, default=3)
+    parser.add_argument("--tile-size", type=int, default=2048)
+    parser.add_argument("--chunk-size", type=int, default=512)
+    parser.add_argument("--budget-gib", type=float, required=required,
+                        help="Derived Zarr byte budget; separate from the frozen TIFF transfer budget")
+    parser.add_argument("--max-slices", type=int, default=10000)
+    parser.add_argument("--min-free-gib", type=float, default=1)
+
+
+def _cube_options(args) -> dict:
+    if args.budget_gib is None or not math.isfinite(args.budget_gib * 2**30) or args.budget_gib <= 0:
+        raise ValueError("Cube output requires a finite positive --budget-gib")
+    if args.grid:
+        grid = json.loads(args.grid.read_text(encoding="utf-8"))
+    elif args.utm_epsg:
+        grid = {"kind": "utm", "crs": f"EPSG:{args.utm_epsg}", "resolution": args.resolution,
+                "tile_size": args.tile_size, "origin": [0, 0]}
+    elif args.basemap_root:
+        grid = None
+    else:
+        raise ValueError("Cube output requires --utm-epsg, --grid or --basemap-root")
+    return {"grid_spec": grid, "basemap_root": args.basemap_root,
+            "basemap_representation_id": args.basemap_representation_id,
+            "chunk_size": args.chunk_size, "max_output_bytes": int(args.budget_gib * 2**30),
+            "max_slices": args.max_slices, "min_free_gib": args.min_free_gib}
+
+
+def _scene_cube(args) -> int:
+    from . import scene_cube
+    if args.command == "scene-cube-plan":
+        from .scene_cube_plan import build_cube_plan
+        plan, path = build_cube_plan(source_root=args.source_root, root=args.output,
+                                     source_plan_id=args.source_plan_id, snapshot=args.snapshot,
+                                     **_cube_options(args))
+        result = {"plan": str(path), "plan_id": plan["plan_id"], "sources": len(plan["sources"]),
+                  "grids": len(plan["grids"]), "slices": len(plan["slices"]),
+                  "budget": plan["budget"], "orders_submitted": 0}
+    elif args.command == "scene-cube-build":
+        from .scene_cube_plan import validate_cube_plan
+        if args.max_slices is not None and args.max_slices < 1:
+            raise ValueError("--max-slices must be positive")
+        plan = json.loads(args.plan.read_text(encoding="utf-8"))
+        validate_cube_plan(plan)
+        result = (scene_cube.ingest_plan(plan, source_root=args.source_root, root=args.output,
+                                         max_slices=args.max_slices) if args.execute else
+                  {"plan_id": plan["plan_id"], "execute": False,
+                   "slices": len(plan["slices"][:args.max_slices]), "budget": plan["budget"], "orders_submitted": 0})
+    elif args.command == "scene-cube-status":
+        result = {"slices": scene_cube.records(args.output)}
+    elif args.command == "scene-cube-index":
+        result = {"snapshot": str(scene_cube.publish_index(args.output))}
+    elif args.command == "scene-cube-verify":
+        result = scene_cube.verify_archive(args.output)
+        write_json(args.report, result)
+        print(json.dumps(result, ensure_ascii=False))
+        return 0 if result["accepted"] else 1
+    else:
+        from .scene_cube_reader import CubeReader
+        reader = CubeReader(args.output, snapshot=args.snapshot)
+        result = reader.read_points(cube_product_id=args.product_id, target_grid_id=args.grid_id,
+                                    start=args.start, end=args.end, points=[(args.x, args.y)],
+                                    point_crs=args.point_crs, bands=args.bands,
+                                    quality_policy=args.quality_policy)
+        result = {"values": result["values"].tolist(),
+                  "valid": (~result["values"].mask).tolist(),
+                  "observation_ids": result["observation_ids"],
+                  "acquired_utc": [str(value) for value in result["acquired_utc"]], "unit_mode": "dn"}
+        # MaskedArray.tolist encodes masked samples as portable JSON null.
+    print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="psgrits", description="PlanetScope plot catalog and native Quad archive")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("series", help="List accessible Basemap series without ordering imagery")
+    basemap_catalog = sub.add_parser("basemap-catalog", help="Discover any accessible Basemap Mosaic/Quad product")
+    basemap_catalog.add_argument("--aois", type=Path, required=True)
+    basemap_catalog.add_argument("--windows", type=Path, help="Optional acquisition-date windows; omit for all dates")
+    basemap_catalog.add_argument("--series-id", action="append", default=[], help="Repeat for multiple series")
+    basemap_catalog.add_argument("--mosaic-id", action="append", default=[], help="Explicit standalone or series Mosaic")
+    basemap_catalog.add_argument("--all-mosaics", action="store_true", help="Enumerate the accessible Mosaic catalog")
+    from .basemap_plan import CADENCES
+    basemap_catalog.add_argument("--cadence", action="append", choices=CADENCES, default=[],
+                                 help="Repeat to include any selected provider cadence; default includes all cadences")
+    basemap_catalog.add_argument("--select-all", action="store_true", help="Select eligible candidates; does not download")
+    basemap_catalog.add_argument("--output", type=Path, required=True)
+    basemap_plan = sub.add_parser("basemap-plan", help="Freeze product-isolated Basemap sources and receive limits")
+    basemap_plan.add_argument("--candidates", type=Path, required=True)
+    basemap_plan.add_argument("--output", type=Path, required=True)
+    basemap_plan.add_argument("--budget-gib", type=float, required=True)
+    basemap_plan.add_argument("--max-asset-mib", type=int, default=2048)
+    basemap_plan.add_argument("--min-free-gib", type=int, default=100)
+    basemap_plan.add_argument("--chunk-size", type=int, default=512)
+    basemap_plan.add_argument("--refresh", action="store_true", help="Freeze a new source refresh; preserve earlier revisions")
+    basemap_fetch = sub.add_parser("basemap-fetch", help="Preview/download a fixed prefix into independent native Zarrs")
+    basemap_fetch.add_argument("--plan", type=Path, required=True)
+    basemap_fetch.add_argument("--output", type=Path, required=True)
+    basemap_fetch.add_argument("--max-items", type=int, default=16, help="First N frozen plan entries, including completed ones")
+    basemap_fetch.add_argument("--execute", action="store_true")
+    for name, help_text in (("basemap-status", "List immutable native Basemap observations"),
+                            ("basemap-index", "Publish a native Basemap Parquet snapshot"),
+                            ("basemap-verify", "Verify all native Basemap pixels, masks and identities")):
+        command = sub.add_parser(name, help=help_text)
+        command.add_argument("--output", type=Path, required=True)
+        if name == "basemap-verify":
+            command.add_argument("--report", type=Path, required=True)
     lookup = sub.add_parser("catalog", help="Search dates/AOIs and write candidates.csv without ordering imagery")
     lookup.add_argument("--aois", type=Path, required=True, help="WGS84 download AOI GeoJSON FeatureCollection")
     lookup.add_argument("--windows", type=Path, required=True, help="Time windows CSV")
@@ -200,6 +404,9 @@ def main(argv: list[str] | None = None) -> int:
     scene_fetch.add_argument("--poll-seconds", type=int, default=15)
     scene_fetch.add_argument("--max-wait-seconds", type=int, default=3600)
     scene_fetch.add_argument("--execute", action="store_true")
+    scene_fetch.add_argument("--cube-output", type=Path,
+                             help="Also build each verified TIFF batch into a separate recoverable cube archive")
+    _cube_arguments(scene_fetch, required=False)
     scene_status = sub.add_parser("scene-status", help="Show plan-scoped PSScene completion")
     scene_status.add_argument("--plan-id", required=True)
     scene_status.add_argument("--output", type=Path, required=True)
@@ -222,6 +429,37 @@ def main(argv: list[str] | None = None) -> int:
     scene_audit.add_argument("--research-polygons", type=Path, required=True)
     scene_audit.add_argument("--output", type=Path, required=True)
     scene_audit.add_argument("--snapshot")
+    cube_plan = sub.add_parser("scene-cube-plan", help="Freeze offline Scenes sources on a fixed UTM or exact grid")
+    cube_plan.add_argument("--source-root", type=Path, required=True)
+    cube_plan.add_argument("--source-plan-id", required=True)
+    cube_plan.add_argument("--snapshot")
+    cube_plan.add_argument("--output", type=Path, required=True)
+    _cube_arguments(cube_plan, required=True)
+    cube_build = sub.add_parser("scene-cube-build", help="Build immutable local Scene Zarr segments; no Planet orders")
+    cube_build.add_argument("--plan", type=Path, required=True)
+    cube_build.add_argument("--source-root", type=Path, required=True)
+    cube_build.add_argument("--output", type=Path, required=True)
+    cube_build.add_argument("--max-slices", type=int, help="First N planned slices, including already committed ones")
+    cube_build.add_argument("--execute", action="store_true")
+    for name, help_text in (("scene-cube-status", "List committed Scene grid slices"),
+                            ("scene-cube-index", "Publish/recover the Scene cube Parquet index"),
+                            ("scene-cube-verify", "Verify every Scene cube file and decoded window")):
+        command = sub.add_parser(name, help=help_text)
+        command.add_argument("--output", type=Path, required=True)
+        if name == "scene-cube-verify":
+            command.add_argument("--report", type=Path, required=True)
+    cube_point = sub.add_parser("scene-cube-point", help="Read a pixel time series from a pinned cube index")
+    cube_point.add_argument("--output", type=Path, required=True)
+    cube_point.add_argument("--snapshot")
+    cube_point.add_argument("--product-id", required=True)
+    cube_point.add_argument("--grid-id", required=True)
+    cube_point.add_argument("--start", required=True, help="Inclusive timestamp with UTC offset")
+    cube_point.add_argument("--end", required=True, help="Exclusive timestamp with UTC offset")
+    cube_point.add_argument("--x", type=float, required=True)
+    cube_point.add_argument("--y", type=float, required=True)
+    cube_point.add_argument("--point-crs", default="EPSG:4326")
+    cube_point.add_argument("--bands", type=int, nargs="+", required=True)
+    cube_point.add_argument("--quality-policy", choices=("clear-only", "observed"), default="clear-only")
     quad_plan = sub.add_parser("quad-plan", help="Catalog complete quads and group monthly mosaics without ordering")
     quad_plan.add_argument("--candidates", type=Path, required=True)
     quad_plan.add_argument("--aois", type=Path, required=True)
@@ -276,6 +514,10 @@ def main(argv: list[str] | None = None) -> int:
     canary_report.add_argument("--report", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
+        if args.command.startswith("scene-cube-"):
+            return _scene_cube(args)
+        if args.command.startswith("basemap-"):
+            return _basemap(args)
         if args.command == "series":
             return _series(args)
         if args.command == "catalog":
@@ -299,12 +541,21 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("Scene item and time limits must be positive")
             plan = json.loads(args.plan.read_text(encoding="utf-8"))
             archive = SceneArchive(args.output)
-            result = fetch_plan(_client() if args.execute else None, archive=archive, plan=plan,
-                                max_items=args.max_items, poll_seconds=args.poll_seconds,
-                                max_wait_seconds=args.max_wait_seconds, execute=args.execute)
-            if args.execute:
-                from .scene_index import publish_snapshot
-                result["snapshot"] = publish_snapshot(archive).name
+            if args.cube_output:
+                from .scene_fetch_cube import fetch_with_cube
+                result = fetch_with_cube(client_factory=_client, archive=archive, plan=plan,
+                                         root=args.cube_output, max_items=args.max_items,
+                                         poll_seconds=args.poll_seconds, max_wait_seconds=args.max_wait_seconds,
+                                         execute=args.execute, **_cube_options(args))
+            else:
+                if args.utm_epsg or args.grid or args.basemap_root or args.basemap_representation_id or args.budget_gib is not None:
+                    raise ValueError("Cube grid and budget options require --cube-output")
+                result = fetch_plan(_client() if args.execute else None, archive=archive, plan=plan,
+                                    max_items=args.max_items, poll_seconds=args.poll_seconds,
+                                    max_wait_seconds=args.max_wait_seconds, execute=args.execute)
+                if args.execute:
+                    from .scene_index import publish_snapshot
+                    result["snapshot"] = publish_snapshot(archive).name
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0
         if args.command == "scene-status":
@@ -519,7 +770,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.max_orders < 1 or args.poll_seconds < 1 or args.max_wait_seconds < 1:
             raise ValueError("Order and time limits must be positive")
         return _download(args)
-    except (KeyError, ValueError, RuntimeError, TimeoutError, FileExistsError, OSError) as exc:
+    except (KeyError, ValueError, RuntimeError, TimeoutError, FileExistsError, OSError, MemoryError) as exc:
         print(f"psgrits: {exc}", file=sys.stderr)
         return 1
 

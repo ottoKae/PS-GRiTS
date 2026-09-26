@@ -66,6 +66,7 @@ def _measure_quad(root: Path, image: dict, quality: dict | None, geometry: dict)
     from rasterio.warp import transform_geom
     from rasterio.windows import Window, transform as window_transform
     from shapely.geometry import shape
+    from .scene_quality import decode_udm2
 
     info = json.loads((root / image["metadata_path"]).read_text(encoding="utf-8"))["header"]
     affine = Affine(*info["transform"])
@@ -106,13 +107,21 @@ def _measure_quad(root: Path, image: dict, quality: dict | None, geometry: dict)
         return result
     q = zarr.open_group(str(root / quality["store_path"]), mode="r")[quality["component"]]
     qregion = (quality["slot"], slice(r0, r1), slice(c0, c1))
-    known = valid & (q["mask_1"][qregion] > 0)
+    udm = np.stack([q[f"band_{index}"][qregion] for index in range(1, 9)])
+    coverage = valid.copy()
+    for band in quality_info["bands"]:
+        # As in the Scene reader, categorical zero is valid; only explicit masks constrain coverage.
+        if {"per_dataset", "alpha"} & set(band["mask_flags"]):
+            coverage &= q[f"mask_{band['index']}"][qregion] > 0
+    decoded = decode_udm2(udm, coverage, "UDM2")
+    known = decoded["quality_known"]
     result["known"] = int(np.count_nonzero(known))
-    for field, bands in {"clear": (1,), "snow": (2,), "shadow": (3,),
+    result["clear"] = int(np.count_nonzero(decoded["clear"]))
+    for field, bands in {"snow": (2,), "shadow": (3,),
                          "haze": (4, 5), "cloud": (6,), "unusable": (8,)}.items():
         marked = np.zeros_like(known)
         for band in bands:
-            marked |= q[f"band_{band}"][qregion] > 0
+            marked |= udm[band - 1] > 0
         result[field] = int(np.count_nonzero(marked & known))
     return result
 

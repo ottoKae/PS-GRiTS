@@ -1,4 +1,7 @@
 param(
+    [Parameter(Mandatory = $true)][string]$ConfigRoot,
+    [Parameter(Mandatory = $true)][string]$OutputRoot,
+    [Parameter(Mandatory = $true)][string]$SeriesId,
     [string]$ApiKey = $env:PL_API_KEY,
     [int]$Workers = 3
 )
@@ -6,9 +9,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $exe = Join-Path $PSScriptRoot '..\.venv\Scripts\psgrits.exe'
 $python = Join-Path $PSScriptRoot '..\.venv\Scripts\python.exe'
-$cfg = Join-Path $PSScriptRoot '..\config\w16_007360'
-$out = 'D:\PlanetScope_plot_validation\W16_007360'
-$series = '431b62a0-eaf9-45e7-acf1-d58278176d52'
+$cfg = (Resolve-Path -LiteralPath $ConfigRoot).Path
+$out = $OutputRoot
+$series = $SeriesId
 
 if ([string]::IsNullOrWhiteSpace($ApiKey)) {
     throw 'PL_API_KEY is empty. Set it in this PowerShell session; the key is never written to disk.'
@@ -17,7 +20,7 @@ $env:PL_API_KEY = $ApiKey
 
 & $exe catalog `
     --aois "$cfg\download_aois.geojson" `
-    --windows "$cfg\time_windows_all_2016_2026.csv" `
+    --windows "$cfg\time_windows.csv" `
     --series-id $series `
     --select-all `
     --output $out

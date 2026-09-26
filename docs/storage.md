@@ -2,7 +2,7 @@
 
 ## 当前归档
 
-2026-09-19 本机[审计快照](evidence/archive_summary_20260919.json)：`D:\PlanetScope_plot_validation\FC001_phase1_5quad_zarr`。目录沿用首批名称，实际已包含 24 个 Quad。
+2026-09-19 本机[审计快照](evidence/archive_summary_20260919.json)：`local-data/FC001_phase1_5quad_zarr`。目录沿用首批名称，实际已包含 24 个 Quad。
 
 | 项目 | 数量 |
 | --- | ---: |
@@ -49,4 +49,4 @@ Zarr 保存的是 TIFF 解码后的像元与掩膜，不能从这些像元重建
 
 按抽样比例外推，84.57 GB 的现有 `cubes/` 约可降至 **71.5 GB**，实际仍需迁移测量。没有证据支持压至 35–37 GB 或达到五倍无损压缩。生产归档尚未重写。
 
-保留的实测依据：[候选报告](evidence/balanced_candidate_report.json)、[编码对比](evidence/codec_results.csv)、[读取测量](evidence/balanced_read_benchmark.csv)、[抽样清单](evidence/sample_manifest.csv)。完整实验及中间产物仍在本机 `runs/pixel_cube_lossless/pilot_20260919_v1/`，不随代码上传。
+保留的实测依据：[候选报告](evidence/balanced_candidate_report.json)、[编码对比](evidence/codec_results.csv)、[读取测量](evidence/balanced_read_benchmark.csv)。真实抽样清单仅本地保留，不随代码上传；完整实验及中间产物仍在本机 `runs/pixel_cube_lossless/pilot_20260919_v1/`。

@@ -1,0 +1,568 @@
+{
+  "format": "psgrits-drc-real-validation-summary",
+  "date": "2026-09-26",
+  "publication_redactions": ["scene IDs replaced by private-scene aliases", "machine-specific paths replaced by local-data", "original local evidence preserved"],
+  "accepted_scope": "historical SR8 source and cube computational/storage consistency; not scientific accuracy",
+  "source_plan_id": "9114df7d43901dc811b2",
+  "scene_ids": [
+    "private-scene-1",
+    "private-scene-2",
+    "private-scene-3"
+  ],
+  "profile": "sr8",
+  "source_snapshot": "20260926T134059Z_0828bc8f",
+  "source_snapshot_sha256": "03c88856967e0fd44ae4c48f1335be89544c6917405401f1bc34cac75d86a770",
+  "source_current_after_audit": "20260926T134632Z_2a43fb9a",
+  "cube_snapshot": "416e1ddb0b8a25c1a72f0f2d39ddced7e816fad2428381001d219759cefb7b55",
+  "cube_manifest_sha256": "64f6af1f0373c47ee2af585bb029770f3f50a564686ee802d42322653a3c976a",
+  "cube_plan_id": "71e3e7c87b5f792700b777643d28b56a8ebf76922e6ae3bfcb3444c99394dd4e",
+  "grid": {
+    "epsg": 32735,
+    "resolution_m": 3,
+    "tile_size_pixels": 2048,
+    "chunk_size_pixels": 512,
+    "origin": [
+      0,
+      0
+    ]
+  },
+  "identity": {
+    "unique_products": 1,
+    "unique_grids": 4,
+    "unique_observations": 3,
+    "unique_slices": 12,
+    "unique_store_paths": 12,
+    "product_grid_observation_cartesian_complete": true
+  },
+  "received_bytes": 2757487206,
+  "transfer_attempts": 14,
+  "order_count": 2,
+  "transfer_budget_bytes": 3221225472,
+  "verification": {
+    "source_accepted": true,
+    "source_asset_files": 12,
+    "source_corrupt_files": 0,
+    "cube_accepted": true,
+    "full_grid_checks_passed": true,
+    "full_grid_stores": 12,
+    "full_grid_windows": 768,
+    "full_grid_spatial_pixels": 50331648,
+    "same_day": [
+      {
+        "date": "2020-11-23",
+        "target_grid_id": "483994c1ce3dc0291f5d24b9838ef368584a99663bfb1bd9bfb0ecaa3be08659",
+        "expected": 2,
+        "found": 2,
+        "status": "passed"
+      },
+      {
+        "date": "2020-11-23",
+        "target_grid_id": "8b8c32ddda336e29d0ddfcee12991d8fb9274c9053a0a0e6f76b218e2c0d3394",
+        "expected": 2,
+        "found": 2,
+        "status": "passed"
+      },
+      {
+        "date": "2020-11-23",
+        "target_grid_id": "9dd7b7e22f903fa07a83678b8baa23861421c942a527a0ce3c438c191dded0e2",
+        "expected": 2,
+        "found": 2,
+        "status": "passed"
+      },
+      {
+        "date": "2020-11-23",
+        "target_grid_id": "3aed7c3e7650c30cc1a449d43f55a13f8b00c1f62efc94bbeecf96f89295029b",
+        "expected": 2,
+        "found": 2,
+        "status": "passed"
+      }
+    ],
+    "multi_date": "covered",
+    "per_store_auxiliary_checks": [
+      {
+        "slice_id": "0544a8065bb271995dcd2d614e89960bd3cb065edb3f694b978d6d0bfcfb56df",
+        "utc": "passed",
+        "reader_points_windows": "passed",
+        "halo": "passed",
+        "area": "passed",
+        "xarray": {
+          "status": "passed",
+          "version": "2026.7.0",
+          "decode_cf": [
+            false,
+            true
+          ]
+        }
+      },
+      {
+        "slice_id": "1ac600398b9e2f99ce1180fbc9cede37bde74cf53d3df4fd31fba434f79635fc",
+        "utc": "passed",
+        "reader_points_windows": "passed",
+        "halo": "passed",
+        "area": "passed",
+        "xarray": {
+          "status": "passed",
+          "version": "2026.7.0",
+          "decode_cf": [
+            false,
+            true
+          ]
+        }
+      },
+      {
+        "slice_id": "20bc75384479e0129167986a814fc5a99c5d744ca851e3cec196048ed8b84cdc",
+        "utc": "passed",
+        "reader_points_windows": "passed",
+        "halo": "passed",
+        "area": "passed",
+        "xarray": {
+          "status": "passed",
+          "version": "2026.7.0",
+          "decode_cf": [
+            false,
+            true
+          ]
+        }
+      },
+      {
+        "slice_id": "2f4efd0c504f0324ec62e807d11537f605d1fa94c658d31f38c181ee4fbb4470",
+        "utc": "passed",
+        "reader_points_windows": "passed",
+        "halo": "passed",
+        "area": "passed",
+        "xarray": {
+          "status": "passed",
+          "version": "2026.7.0",
+          "decode_cf": [
+            false,
+            true
+          ]
+        }
+      },
+      {
+        "slice_id": "3df4a099281ba32d2b8e3b97d6e92f1b63a0e8d92077face6a2d38378f0ec311",
+        "utc": "passed",
+        "reader_points_windows": "passed",
+        "halo": "passed",
+        "area": "passed",
+        "xarray": {
+          "status": "passed",
+          "version": "2026.7.0",
+          "decode_cf": [
+            false,
+            true
+          ]
+        }
+      },
+      {
+        "slice_id": "59e17facbdaee0f4528baa9ed67928fcf782870fc03766af98acbafbaecb6c4c",
+        "utc": "passed",
+        "reader_points_windows": "passed",
+        "halo": "passed",
+        "area": "passed",
+        "xarray": {
+          "status": "passed",
+          "version": "2026.7.0",
+          "decode_cf": [
+            false,
+            true
+          ]
+        }
+      },
+      {
+        "slice_id": "b7dddff3189e2c96ced26dfd807eb2312517b08a8373c625a8322b0ef9261b92",
+        "utc": "passed",
+        "reader_points_windows": "passed",
+        "halo": "passed",
+        "area": "passed",
+        "xarray": {
+          "status": "passed",
+          "version": "2026.7.0",
+          "decode_cf": [
+            false,
+            true
+          ]
+        }
+      },
+      {
+        "slice_id": "b87c5f7157ebf06907606671d2cdaa32407e0d7529651e5ceebbebe31c564616",
+        "utc": "passed",
+        "reader_points_windows": "passed",
+        "halo": "passed",
+        "area": "passed",
+        "xarray": {
+          "status": "passed",
+          "version": "2026.7.0",
+          "decode_cf": [
+            false,
+            true
+          ]
+        }
+      },
+      {
+        "slice_id": "b8c308ea5b76e38cc6ea5633959558855c16eae6e024ef2775b2e6c1858699a9",
+        "utc": "passed",
+        "reader_points_windows": "passed",
+        "halo": "passed",
+        "area": "passed",
+        "xarray": {
+          "status": "passed",
+          "version": "2026.7.0",
+          "decode_cf": [
+            false,
+            true
+          ]
+        }
+      },
+      {
+        "slice_id": "ba933bea603dbf846c9ed4d209cdabe042c8aa4cd85a3962f1323228c90d23ad",
+        "utc": "passed",
+        "reader_points_windows": "passed",
+        "halo": "passed",
+        "area": "passed",
+        "xarray": {
+          "status": "passed",
+          "version": "2026.7.0",
+          "decode_cf": [
+            false,
+            true
+          ]
+        }
+      },
+      {
+        "slice_id": "d9a3457d342bc566997775c112d0746d19ca1a6beeedf6b25690f3009bfb9450",
+        "utc": "passed",
+        "reader_points_windows": "passed",
+        "halo": "passed",
+        "area": "passed",
+        "xarray": {
+          "status": "passed",
+          "version": "2026.7.0",
+          "decode_cf": [
+            false,
+            true
+          ]
+        }
+      },
+      {
+        "slice_id": "db857a80391d2ba0a6e31186fcaf8c95e3e542a40aabb66d116761cde7e9add5",
+        "utc": "passed",
+        "reader_points_windows": "passed",
+        "halo": "passed",
+        "area": "passed",
+        "xarray": {
+          "status": "passed",
+          "version": "2026.7.0",
+          "decode_cf": [
+            false,
+            true
+          ]
+        }
+      }
+    ],
+    "source_current_index_accepted": true
+  },
+  "local_quality": [
+    {
+      "scene_key": "PSScene:private-scene-1",
+      "requested_pixels": 443556,
+      "observed_pixels": 443556,
+      "valid_coverage_fraction": 1.0,
+      "classified_pixels": 443556,
+      "clear_fraction_of_classified": 1.0
+    },
+    {
+      "scene_key": "PSScene:private-scene-2",
+      "requested_pixels": 443556,
+      "observed_pixels": 443170,
+      "valid_coverage_fraction": 0.9991297603910216,
+      "classified_pixels": 443170,
+      "clear_fraction_of_classified": 1.0
+    },
+    {
+      "scene_key": "PSScene:private-scene-3",
+      "requested_pixels": 443556,
+      "observed_pixels": 443556,
+      "valid_coverage_fraction": 1.0,
+      "classified_pixels": 443556,
+      "clear_fraction_of_classified": 1.0
+    }
+  ],
+  "replay": {
+    "same": true,
+    "before_counts": {
+      "submissions": 2,
+      "orders": 2,
+      "objects": 14,
+      "assets": 12,
+      "observations": 3
+    },
+    "after_counts": {
+      "submissions": 2,
+      "orders": 2,
+      "objects": 14,
+      "assets": 12,
+      "observations": 3
+    },
+    "before_transfer_attempts_received_bytes": [
+      14,
+      2757487206
+    ],
+    "after_transfer_attempts_received_bytes": [
+      14,
+      2757487206
+    ],
+    "source_asset_references_unchanged": true,
+    "cube_file_hashes_unchanged": true,
+    "cube_files_hashed": 5249
+  },
+  "stepwise_all_arrays_equal": true,
+  "benchmark": {
+    "status": "passed",
+    "bands": [
+      6,
+      4,
+      2
+    ],
+    "quality_policy": "clear-only",
+    "unit_mode": "dn",
+    "measured_calls": 24,
+    "workloads": [
+      {
+        "name": "pixel_1x1",
+        "window": [
+          0,
+          2047,
+          1,
+          1
+        ],
+        "observation_count": 3,
+        "status": "passed",
+        "returned_dn_and_mask_bytes": 27,
+        "timing": {
+          "tiff": {
+            "first_seconds": 0.13764679996529594,
+            "repeat_seconds": [
+              0.10819860000628978,
+              0.11757509998278692,
+              0.11450159997912124
+            ],
+            "repeat_median_seconds": 0.11450159997912124
+          },
+          "zarr": {
+            "first_seconds": 0.12604850000934675,
+            "repeat_seconds": [
+              0.12211639998713508,
+              0.1443299999809824,
+              0.12176489998819306
+            ],
+            "repeat_median_seconds": 0.12211639998713508
+          }
+        }
+      },
+      {
+        "name": "patch_64x64",
+        "window": [
+          0,
+          1984,
+          64,
+          64
+        ],
+        "observation_count": 3,
+        "status": "passed",
+        "returned_dn_and_mask_bytes": 110592,
+        "timing": {
+          "tiff": {
+            "first_seconds": 0.12178260000655428,
+            "repeat_seconds": [
+              0.12049200001638383,
+              0.12116490001790226,
+              0.11977579997619614
+            ],
+            "repeat_median_seconds": 0.12049200001638383
+          },
+          "zarr": {
+            "first_seconds": 0.1332088999915868,
+            "repeat_seconds": [
+              0.12249390000943094,
+              0.1211572999600321,
+              0.1228409000323154
+            ],
+            "repeat_median_seconds": 0.12249390000943094
+          }
+        }
+      },
+      {
+        "name": "tile_2048x2048",
+        "window": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "observation_count": 3,
+        "status": "passed",
+        "returned_dn_and_mask_bytes": 113246208,
+        "timing": {
+          "tiff": {
+            "first_seconds": 3.3506154000060633,
+            "repeat_seconds": [
+              3.331316900032107,
+              3.3012133999727666,
+              3.2723438999964856
+            ],
+            "repeat_median_seconds": 3.3012133999727666
+          },
+          "zarr": {
+            "first_seconds": 1.1462008999660611,
+            "repeat_seconds": [
+              1.1647574999951757,
+              1.129709400003776,
+              1.1152885000337847
+            ],
+            "repeat_median_seconds": 1.129709400003776
+          }
+        }
+      }
+    ],
+    "notes": [
+      "First calls follow snapshot/metadata validation; no claim of OS cold caches.",
+      "Current TIFF API revalidates/resolves its source index each call; CubeReader retains its validated snapshot and checks requested chunks.",
+      "Every call's complete DN/mask bytes and observation ID/UTC are compared; different collections are skipped, not intersected.",
+      "Only this script's output-summary hashes and equivalence checks are outside reported read latency; each API's own validation remains inside timing. Outputs are released between readers and repetitions.",
+      "256 MiB limits each reader's arrays under its existing contract, not total process RSS or codec buffers.",
+      "One sample is not a general speedup, classification or geolocation accuracy result."
+    ]
+  },
+  "storage": {
+    "raw": {
+      "archive_total": {
+        "files": 83,
+        "bytes": 2758617876
+      },
+      "index_all_files": {
+        "files": 29,
+        "bytes": 138817
+      },
+      "parquet_all_generations": {
+        "files": 21,
+        "bytes": 135301
+      },
+      "parquet_current_generation": {
+        "files": 7,
+        "bytes": 49088
+      },
+      "current_generation_at_stat": "20260926T134632Z_2a43fb9a",
+      "objects": {
+        "files": 14,
+        "bytes": 2757487206
+      },
+      "verified_asset_roles_at_frozen_snapshot": {
+        "metadata": {
+          "unique_files": 3,
+          "bytes": 3028
+        },
+        "xml": {
+          "unique_files": 3,
+          "bytes": 36492
+        },
+        "image": {
+          "unique_files": 3,
+          "bytes": 2745542672
+        },
+        "quality": {
+          "unique_files": 3,
+          "bytes": 11900370
+        }
+      }
+    },
+    "cube": {
+      "archive_total": {
+        "files": 5255,
+        "bytes": 332040952
+      },
+      "index_all_files": {
+        "files": 4,
+        "bytes": 10283
+      },
+      "parquet_all_generations": {
+        "files": 1,
+        "bytes": 9778
+      },
+      "parquet_current_generation": {
+        "files": 1,
+        "bytes": 9778
+      },
+      "current_generation_at_stat": "416e1ddb0b8a25c1a72f0f2d39ddced7e816fad2428381001d219759cefb7b55",
+      "zarr_stores": {
+        "files": 5244,
+        "bytes": 331875957
+      },
+      "zarr_store_count": 12
+    },
+    "cube_stepwise": {
+      "archive_total": {
+        "files": 1760,
+        "bytes": 133133820
+      },
+      "index_all_files": {
+        "files": 7,
+        "bytes": 17718
+      },
+      "parquet_all_generations": {
+        "files": 2,
+        "bytes": 16890
+      },
+      "parquet_current_generation": {
+        "files": 1,
+        "bytes": 8708
+      },
+      "current_generation_at_stat": "789197993d1ce0c1588264f4e1f6d22472dc6402e25ce5901587ad35a8a8d040",
+      "zarr_stores": {
+        "files": 1748,
+        "bytes": 133035914
+      },
+      "zarr_store_count": 4
+    }
+  },
+  "software": {
+    "rasterio": "1.5.1",
+    "numpy": "2.5.3",
+    "pyproj": "3.8.0",
+    "shapely": "2.1.2",
+    "pyarrow": "25.0.1",
+    "zarr": "3.4.0",
+    "gdal": "3.12.4",
+    "proj": "9.8.1"
+  },
+  "diagnostic_script_sha256": {
+    "tooling/check_real_scene_cube.py": "29997d4ae3f6c1d078cfe710e98ed64bc1b7ff0f2a3bc30b0ddf83d8a8608c66",
+    "tooling/benchmark_real_scene_queries.py": "6c3f863e9db67d1315b2d647ae6b97a317a106c95906881366c78ce21a52c81e"
+  },
+  "report_directory": "local-data/drc_east_2020_20260926/qa",
+  "reports_sha256": {
+    "mixed_cube_fetch.json": "e96e4e0f7bf54e93d1201334169f954bccd5329e3caad52650ce3a334ad9e561",
+    "scene_verify.json": "e3fdcd19a79fd4dec5c0cd52a2d37b8bae86531b9490401485c8d29f6221b38d",
+    "scene_audit.json": "745331ea467b3fba61ca1f6323fd069f6b2233a563962bf4089fc051ea7426c0",
+    "cube_verify.json": "348af5c6e9af6db64d6a0ea34e721480b817b5e0c06e6ad330b68769f719f1ff",
+    "cube_full_grid_check.json": "334569256850fe055bf0e35b9ee8e88fc262ff61c4a233338eccc174f01bf314",
+    "cube_storage_identity.json": "74a5b7bd44d645f9ea111e470a59d0b41b9c28f4679b1f69d7d5afebff4ea0aa",
+    "query_benchmark.json": "9720254ad1f22ab9b4857fc9c391b87548a6ace6c82c9714ce2c9c1e06aeb040",
+    "replay_invariants.json": "12a61c515ff6c106cf141a32889fca8449a9d9f2e212dfef94d549b6a5e1a208",
+    "stepwise_first_slice.json": "2ddfce8497e994e3b87c5b5b9a7e57541ce00b91ec6ffe52e8557546726549f4",
+    "stepwise_completed.json": "66b421bbafe713dce57b39af5595ed81f7ad19de80a0c9c92129487aed84e224",
+    "stepwise_replay.json": "d769ccaf8031549e04df578d6da912399c0a7531f907566efc5964091c3c692b",
+    "stepwise_verify.json": "1e0043d228a55c859f397f67676780be06d6cb8066bdda1cee614af28eca5804",
+    "current_source_index_check.json": "d47deeec26bb85001c6f433f6e01de68d1d03f3ef2fae57a21aa419e0724df9f"
+  },
+  "limitations": [
+    "Three historical SR8 observations; SR4 and Visual not tested",
+    "All three real sources align to the target integer 3m UTM grid; no general real warp-accuracy claim",
+    "No independent scientific coregistration, classification or statistical area accuracy",
+    "Benchmark is public API timing after previous reads; not OS cold-cache, stable p95, peak RSS or pure format comparison",
+    "Source full-scene extent differs from selected tile extent; storage ratio is not a compression ratio",
+    "Xarray windows pass but full CF/GeoZarr conformance not asserted",
+    "No deliberate network corruption or in-flight kill; provider wait timeout resume and completed replay actually tested"
+  ],
+  "accepted": true
+}

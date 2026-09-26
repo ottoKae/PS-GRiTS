@@ -21,5 +21,17 @@ build/
 /tooling/diagnostics/*
 !/tooling/diagnostics/zarr_ab/
 /config/fc001_phase*/
+# Private research inputs and frozen live-run inventories stay local.
+/config/w16_007360/
+/config/dated_gapfill29_20260921_v1/
+/config/dated_gapfill29_20260921_v2/
+/config/drc_east_historical_test_20260926/
+/tooling/diagnostics/zarr_ab/p5b_20260920/freeze/
+/docs/evidence/sample_manifest.csv
+/config/local/
+/release-artifacts/
+/local-data/
+*.parquet
+*.gpkg
 # Superseded dated plans stay available locally; README and docs/storage.md are current.
 /docs/*202609*.md

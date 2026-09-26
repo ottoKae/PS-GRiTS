@@ -29,7 +29,7 @@
 
 ## 关联证据
 
-证据根：`D:\PlanetScope_plot_validation\PSB0_canary_64_20260920\archive\qa\`。本次只读核对下列文件；未修改回执或重新执行测试。
+证据根：`local-data/PSB0_canary_64_20260920/archive/qa\`。本次只读核对下列文件；未修改回执或重新执行测试。
 
 | 原始文件 | 文件字节 SHA256 |
 | --- | --- |
@@ -39,8 +39,8 @@
 
 另关联同目录的 `canary_sources.csv`、`pixel_integrity.json` 及[执行摘要](../evidence/b0_production_execution_20260920.md)；上述摘要只作为叙述入口，原始回执为证据。
 
-- 原清单：`D:\PlanetScope_plot_validation\PSB0_canary_64_20260920\plan\quad_plan.json`。既有执行摘要登记的 CRLF 字节 SHA256 为 `708ad0b3b7b47ad91040afa608d9f97c83d87259c0cf79030be51b482374e611`，LF 规范化摘要为 `dd274fedbed46694d647311bb4b550893831e3d863a284932b84d38eeb46e29a`；两种摘要口径不能混用。
-- 冻结配置：`D:\PlanetScope_plot_validation\PSGRiTS_zarr_ab\b0_sharding_20260920_v3\freeze\frozen_config.json`。本次只读取得的文件字节 SHA256 为 `b82df6a629fd5fd081587baac3eb4c190c98ea2b29d7d7396886d337896c50de`；文件内配置标识为 `d174f6a277a0d6fb85593b69b465e53b77a0a2c1d96e7368a8e3c4ef42ec3172`，二者含义不同。
+- 原清单：`local-data/PSB0_canary_64_20260920/plan/quad_plan.json`。既有执行摘要登记的 CRLF 字节 SHA256 为 `708ad0b3b7b47ad91040afa608d9f97c83d87259c0cf79030be51b482374e611`，LF 规范化摘要为 `dd274fedbed46694d647311bb4b550893831e3d863a284932b84d38eeb46e29a`；两种摘要口径不能混用。
+- 冻结配置：`local-data/PSGRiTS_zarr_ab/b0_sharding_20260920_v3/freeze/frozen_config.json`。本次只读取得的文件字节 SHA256 为 `b82df6a629fd5fd081587baac3eb4c190c98ea2b29d7d7396886d337896c50de`；文件内配置标识为 `d174f6a277a0d6fb85593b69b465e53b77a0a2c1d96e7368a8e3c4ef42ec3172`，二者含义不同。
 - 代码版本依据：本次仓库 HEAD 为 `be708122835b948d92cf3c6ff7f8e5c587cf3a37`，工作区存在未提交实现。该 HEAD 只是基线，不能单独代表原执行版本或当前 B0 实现。既有代码与验收入口关联见[执行摘要](../evidence/b0_production_execution_20260920.md)；P5b 冻结时必须另记录实际执行代码提交，或含未跟踪源码在内的源码快照摘要，不追造原运行版本。
 
 ## 结案与下一批的关系
