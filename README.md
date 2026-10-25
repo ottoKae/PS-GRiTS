@@ -272,3 +272,7 @@ Scenes 原件归档的 `index/CURRENT.json` 指向已发布的 Parquet generatio
 ```
 
 PS-GRiTS 的 Codex 操作 skill 位于 [`.agents/skills/ps-grits-stand-downloads`](.agents/skills/ps-grits-stand-downloads)。
+
+## AI 操作入口
+
+使用 `$ps-grits-stand-downloads` 处理 PlanetScope 的检索、规划、下载、恢复和审计；仓库级约定见 [`AGENTS.md`](AGENTS.md)。先读取 skill、README 和相关 CLI `--help`，再执行 `catalog` 或计划命令。没有明确执行授权时只做检索和预览，不提交订单。

@@ -508,9 +508,15 @@ class SceneArchive:
                           "transform": transform, "width": source.width, "height": source.height,
                           "band_count": source.count}
                 config = profile_config(profile)
-                if role == "image" and source.count != len(config["bands"]):
-                    raise ValueError(f"{profile} image requires {len(config['bands'])} bands, found {source.count}")
                 names = config["bands"] if role == "image" else tuple(f"udm2_{i}" for i in range(1, source.count + 1))
+                # Some ortho_visual deliveries include an explicit transparency band.
+                # Preserve RGBA as delivered; never reinterpret an analytic NIR band as alpha.
+                if (role == "image" and profile == "visual" and source.count == 4
+                        and tuple(c.name for c in source.colorinterp) == ("red", "green", "blue", "alpha")
+                        and source.dtypes == ("uint8",) * 4):
+                    names = (*names, "alpha")
+                if role == "image" and source.count != len(names):
+                    raise ValueError(f"{profile} image requires {len(config['bands'])} bands, found {source.count}")
                 for index in range(1, source.count + 1):
                     band_rows.append((asset_id, index, names[index - 1], source.dtypes[index - 1],
                                       source.nodatavals[index - 1], source.colorinterp[index - 1].name))

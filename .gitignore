@@ -31,6 +31,17 @@ build/
 /config/local/
 /release-artifacts/
 /local-data/
+
+# Local study-specific review tools and inputs; keep them outside the core repo.
+/tooling/mapping/
+/config/gba_eucalyptus_pilot_20260923/
+
+# One-off G29 diagnostics depend on the ignored dated diagnostic source tree.
+# Keep reusable unit tests under tests/ tracked; ignore only these local probes.
+/tests/test_g29_source_queue.py
+/tests/test_g29_watchdog.py
+.agents/skills/ps-grits-stand-downloads/references/g29-monitoring-and-recovery.md
+
 *.parquet
 *.gpkg
 # Superseded dated plans stay available locally; README and docs/storage.md are current.
