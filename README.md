@@ -1,6 +1,10 @@
-# PS-GRiTS
+<p align="center"><img src="assets/logo.svg" width="224" height="189" alt="PS-GRiTS — a tiled Basemap mosaic and stacked PSScene image frames within an orange orbit"></p>
 
-PS-GRiTS 为样地验证提供 **Basemap** 和 **Scenes（当前限定 PSScene，默认 8 波段 SR）** 两条数据管线。以下是当前仓库的下载与归档范围；实际可下载数据还取决于账户权限、区域、日期和目录资产。
+PS-GRiTS 按研究区域和时间窗口检索、下载并管理 **Planet Basemap** 与 **PlanetScope PSScene** 影像，支持数据复用、断点恢复和归档核验。它以 Zarr、SQLite 和 Parquet 组织本地数据，保留来源元数据与逐景原件，为样地验证和光学时序分析提供可追溯的数据基础。
+
+PS-GRiTS discovers, downloads and manages **Planet Basemap** and **PlanetScope PSScene** imagery by study area and time window, with archive reuse, recovery and verification. It organizes local data with Zarr, SQLite and Parquet, retaining source metadata and original scene assets for traceable plot validation and optical time-series analysis.
+
+以下是当前仓库的下载与归档范围。Scenes 当前限定 PSScene，默认 8 波段 SR。实际可下载数据取决于账户权限、区域、日期和目录资产。
 
 开发版状态（2026-09-27）：已完成 13 项审查问题修复，130 项离线测试通过；周期和真实产品验收范围见下表。[修复及发布准备回执](docs/evidence/publication_ready_20260927.md)
 
