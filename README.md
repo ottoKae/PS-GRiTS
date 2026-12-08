@@ -17,9 +17,8 @@
   <a href="#下载-basemap-合成影像"><img src="https://img.shields.io/badge/Basemap-mosaics-3776AB" alt="Basemap 合成影像"></a>
   <a href="#下载-planetscope-逐景影像"><img src="https://img.shields.io/badge/PSScene-multispectral-FE7402" alt="PSScene 逐景多光谱"></a>
 </p>
----
 
-输入区域与日期，检索并批量下载 **Basemap 合成影像**或 **PSScene 逐景多光谱**，复用本地数据完成分析与变化展示。
+---
 
 <table>
   <tr>
@@ -32,11 +31,33 @@
   </tr>
   <tr>
     <td align="center">12 期观测 · 近红外假彩色</td>
-    <td align="center">15 期观测 · 真彩色 · 从六月循环</td>
+    <td align="center">15 期观测 · 真彩色</td>
   </tr>
 </table>
 
-*影像来源：PlanetScope；展示为筛选后的不同日期观测，日期见各帧。点击文件可查看[深圳湾 GIF](assets/demos/shenzhen_bay_tides.gif)和[草原 GIF](assets/demos/moergele_seasons.gif)。*
+*影像来源：PlanetScope；展示为筛选后的不同日期观测，日期见各帧。点击查看[深圳湾 GIF](assets/demos/shenzhen_bay_tides.gif)与[草原 GIF](assets/demos/moergele_seasons.gif)。*
+
+## 可以下载什么数据
+
+| 产品 | 时间形式 | 波段 | 适合用途 | 工具中的选择 |
+| --- | --- | --- | --- | --- |
+| **Basemap Visual** | 周、双周、月、季度等合成产品 | RGB，通常另有透明度波段 | 地图浏览、景观变化展示、长期判读 | `basemap-catalog` 选择对应系列 |
+| **Basemap SR4** | 由所选系列决定 | 蓝、绿、红、近红外 | 真/假彩色合成、植被分析 | 同上，选择四波段地表反射率系列 |
+| **Basemap SR8** | 由所选系列决定 | 8 个多光谱波段 | 红边等多光谱分析 | 同上，选择八波段地表反射率系列 |
+| **PSScene SR4** | 单次拍摄，保留采集时间 | 蓝、绿、红、近红外 | 追踪采伐、开荒、潮汐等变化过程 | `scene-plan --profile sr4` |
+| **PSScene SR8** | 单次拍摄，保留采集时间 | 8 个多光谱波段 | 逐景多光谱分析 | `scene-plan --profile sr8`（默认） |
+| **PSScene Visual** | 单次拍摄，保留采集时间 | RGB | 直接浏览自然色影像 | `scene-plan --profile visual` |
+
+**怎么选：** 看月度景观可选 Basemap Visual；需要 RGB + 近红外可选 SR4；关注具体发生日期可选逐景 PSScene。Visual 为显示用彩色影像，不含近红外波段；SR 为地表反射率产品，可用于定量分析。
+
+<details>
+<summary>波段、周期与权限说明</summary>
+
+- **波段与附带文件**：八波段依次为海岸蓝、蓝、绿 I、绿、黄、红、红边、近红外。PSScene SR4/SR8 包含 UDM2 质量掩膜、XML 与影像元数据；Visual 包含影像与元数据。
+- **合成周期**：Basemap 周期由供应商产品决定。例如查询三个月的月度系列，会获得三份月度影像，不会自动合成季度影像；也可按 Mosaic ID 获取独立合成产品。
+- **账户权限**：实际可用产品、日期、区域和下载额度取决于账户授权，历史影像不一定提供八波段版本。详见官方 [PlanetScope](https://docs.planet.com/data/imagery/planetscope/) 与 [Basemap / Mosaics](https://docs.planet.com/data/imagery/mosaics/) 文档。
+
+</details>
 
 ## 从哪里开始
 
@@ -48,7 +69,7 @@
 
 ## 安装
 
-需要 **Python 3.12 或更新版本**。在仓库根目录创建并激活虚拟环境：
+需要 **Python 3.12+**。在仓库根目录创建并激活虚拟环境：
 
 <details open>
 <summary>Windows · PowerShell</summary>
@@ -79,28 +100,9 @@ psgrits --help
 
 [配置 API key](#注册账户与配置-api-key) 后运行 `psgrits series`，即可列出账户可访问的 Basemap 系列。
 
-## 可以下载什么数据
-
-| 产品 | 时间形式 | 波段 | 适合用途 | 工具中的选择 |
-| --- | --- | --- | --- | --- |
-| **Basemap Visual** | 周、双周、月、季度等合成产品 | RGB，通常另有透明度波段 | 地图浏览、景观变化展示、长期判读 | `basemap-catalog` 选择对应系列 |
-| **Basemap SR4** | 由所选系列决定 | 蓝、绿、红、近红外 | 真／假彩色合成、植被分析 | 同上，选择四波段地表反射率系列 |
-| **Basemap SR8** | 由所选系列决定 | 8 个多光谱波段 | 红边等多光谱分析 | 同上，选择八波段地表反射率系列 |
-| **PSScene SR4** | 单次拍摄，保留采集时间 | 蓝、绿、红、近红外 | 追踪采伐、开荒、潮汐等变化过程 | `scene-plan --profile sr4` |
-| **PSScene SR8** | 单次拍摄，保留采集时间 | 8 个多光谱波段 | 逐景多光谱分析 | `scene-plan --profile sr8`（默认） |
-| **PSScene Visual** | 单次拍摄，保留采集时间 | RGB | 直接浏览自然色影像 | `scene-plan --profile visual` |
-
-**怎么选：** 看月度景观可选 Basemap Visual；需要 RGB＋近红外可选 SR4；关注具体发生日期可选逐景 PSScene。Visual 是用于显示的彩色影像，没有近红外波段；SR 是地表反射率产品，可用于定量分析。
-
-八波段依次为海岸蓝、蓝、绿 I、绿、黄、红、红边、近红外。PSScene 的 SR4／SR8 下载包含 UDM2 质量掩膜、XML 和影像元数据；Visual 下载包含影像与元数据。
-
-Basemap 的周期来自供应商产品：查询三个月的月度系列，会取得三份月度影像，而不是自动合成一份季度影像。工具也可按 Mosaic ID 获取独立合成产品。实际可用产品、日期、区域和下载额度取决于账户授权，历史影像不一定具备八波段产品。
-
-产品说明：[PlanetScope](https://docs.planet.com/data/imagery/planetscope/) · [Basemap / Mosaics](https://docs.planet.com/data/imagery/mosaics/)。
-
 ## 注册账户与配置 API key
 
-使用前需要注册或开通 **Planet 账户**，并取得相应影像产品的访问权限。登录 [Planet](https://www.planet.com/)，在账户的 **My Settings** 页面取得 API key。PS-GRiTS 使用这个 key 调用 API；仅注册账户不等于获得所有影像的下载权限。[官方认证说明](https://docs.planet.com/develop/authentication/#obtaining-your-api-key)
+使用前需具备 **Planet 账户**及对应影像产品的下载权限。登录 [Planet](https://www.planet.com/)，在 **My Settings** 页面获取 API key（[官方认证说明](https://docs.planet.com/develop/authentication/#obtaining-your-api-key)）。仅注册账户不代表自动拥有所有影像的下载权限。
 
 <details open>
 <summary>Windows · 输入并保存 API key</summary>
@@ -133,7 +135,7 @@ export PL_API_KEY="你的API key"
 
 ## 准备区域和日期
 
-将 [示例配置](config/example) 复制到自己的任务目录，例如 `config/local/my_area/`，修改其中的区域与日期：
+将[示例配置](config/example)复制到自己的任务目录，例如 `config/local/my_area/`，修改其中的区域与日期：
 
 | 文件 | 内容 |
 | --- | --- |
@@ -155,61 +157,59 @@ site01-2025,site01,scenes,2025-01-01,2025-12-31
 
 ## 下载 Basemap 合成影像
 
-下面的下载命令可用于 PowerShell、Bash 或 Zsh。以月度产品为例，将 `SERIES_ID` 换成 `psgrits series` 返回的所需系列 ID：
+以下命令兼容 PowerShell、Bash 与 Zsh。命令中的大写标识符是占位符，运行前替换为实际路径或 ID。以月度产品为例，先通过 `psgrits series` 获取 `SERIES_ID`，再执行检索：
 
 ```sh
-psgrits basemap-catalog --aois config/local/my_area/download_aois.geojson --windows config/local/my_area/time_windows.csv --series-id SERIES_ID --cadence monthly --output local-data/basemaps
+psgrits basemap-catalog --aois config/local/my_area/download_aois.geojson --windows config/local/my_area/time_windows.csv --series-id "SERIES_ID" --cadence monthly --output local-data/basemaps
 ```
 
-打开输出的 `candidates.csv`，将需要下载的行设为 `selected=true`。如果需要全部匹配影像，可在检索时增加 `--select-all`。季度产品选择相应系列并改用 `--cadence quarterly`；也可用 `--mosaic-id` 指定一份合成影像。
+打开生成的 `candidates.csv`，将需下载的行设为 `selected=true`（若需全部匹配影像，可在检索时加 `--select-all`）。季度产品改用 `--cadence quarterly`，单份合成影像可用 `--mosaic-id` 指定。
 
-将 `CANDIDATES.csv` 换成检索返回的路径，建立计划：
+建立下载计划：
 
 ```sh
-psgrits basemap-plan --candidates CANDIDATES.csv --output local-data/basemaps --budget-gib 16 --max-asset-mib 2048 --min-free-gib 10
+psgrits basemap-plan --candidates "CANDIDATES.csv" --output local-data/basemaps --budget-gib 16 --max-asset-mib 2048 --min-free-gib 10
 ```
 
-将 `PLAN.json` 换成计划返回的路径，先查看首项，再下载并检查：
+试跑首项、执行下载并校验：
 
 ```sh
-psgrits basemap-fetch --plan PLAN.json --output local-data/basemaps --max-items 1
-psgrits basemap-fetch --plan PLAN.json --output local-data/basemaps --max-items 1 --execute
+psgrits basemap-fetch --plan "PLAN.json" --output local-data/basemaps --max-items 1
+psgrits basemap-fetch --plan "PLAN.json" --output local-data/basemaps --max-items 1 --execute
 psgrits basemap-status --output local-data/basemaps
 psgrits basemap-verify --output local-data/basemaps --report local-data/basemaps/verify.json
 ```
 
-示例设置了 16 GiB 累计接收量、2048 MiB 单资产上限和 10 GiB 最低磁盘余量，可按任务调整；它们是本地资源设置，与 Planet 账户的面积配额不同。
+命令中的容量参数仅用于限制本地下载量与预留磁盘空间，与 Planet 账户的面积配额无关，可按需调整。
 
-> **Basemap 的 `--max-items N` 是计划的前 N 项，包含已完成项。** 继续下载需要增大 N；重复相同命令会复用已完成项。省略时默认处理前 16 项。
+> **Basemap 的 `--max-items N` 指计划的前 N 项（含已完成项）。** 继续下载需增大 N；重复相同命令会复用已完成项，省略时默认处理前 16 项。
 
 ## 下载 PlanetScope 逐景影像
 
-以下示例选择 **SR4：RGB＋近红外**。首先检索：
+以下以 **SR4（RGB + 近红外）** 为例。先检索候选影像：
 
 ```sh
 psgrits catalog --aois config/local/my_area/download_aois.geojson --windows config/local/my_area/time_windows_scenes.csv --output local-data/scenes
 ```
 
-命令会显示候选 CSV 的路径。打开该表，根据日期、覆盖和云量信息选择影像，将对应行设为 `selected=true`，再建立计划：
+打开返回的候选表，按日期、覆盖与云量筛选，将目标行设为 `selected=true`，再建立计划：
 
 ```sh
-psgrits scene-plan --candidates CANDIDATES.csv --windows config/local/my_area/time_windows_scenes.csv --aois config/local/my_area/download_aois.geojson --output local-data/scenes --profile sr4 --budget-gib 16 --max-asset-mib 2048 --min-free-gib 10
+psgrits scene-plan --candidates "CANDIDATES.csv" --windows config/local/my_area/time_windows_scenes.csv --aois config/local/my_area/download_aois.geojson --output local-data/scenes --profile sr4 --budget-gib 16 --max-asset-mib 2048 --min-free-gib 10
 ```
 
-`CANDIDATES.csv` 为检索返回的候选表。下一步将 `PLAN.json` 和 `PLAN_ID` 分别换成计划返回的 `plan` 路径与 `plan_id`：
+试跑、下载并校验（需要八波段或自然色成品时，将 `--profile sr4` 改为 `sr8` 或 `visual`）：
 
 ```sh
-psgrits scene-fetch --plan PLAN.json --output local-data/scenes --max-items 2
-psgrits scene-fetch --plan PLAN.json --output local-data/scenes --max-items 2 --execute
-psgrits scene-status --plan-id PLAN_ID --output local-data/scenes
-psgrits scene-verify --plan-id PLAN_ID --output local-data/scenes --report local-data/scenes/verify.json
+psgrits scene-fetch --plan "PLAN.json" --output local-data/scenes --max-items 2
+psgrits scene-fetch --plan "PLAN.json" --output local-data/scenes --max-items 2 --execute
+psgrits scene-status --plan-id "PLAN_ID" --output local-data/scenes
+psgrits scene-verify --plan-id "PLAN_ID" --output local-data/scenes --report local-data/scenes/verify.json
 ```
 
-> **PSScene 的 `--max-items N` 是每批最多 N 景。** 重复执行同一下载命令会接续未完成批次，或下载下一批，与 Basemap 的前 N 项不同。
+> **PSScene 的 `--max-items N` 指每批最多 N 景。** 重复执行同一命令会接续未完成批次或下载下一批，与 Basemap 的前 N 项语义不同。
 
-需要八波段或自然色成品时，将 `--profile sr4` 分别改为 `sr8` 或 `visual`。
-
-目录中的整景云量可用于初筛，目标地块是否清晰还需查看局部影像或 UDM2。当前候选表的资产提示按 SR8 生成，SR4／Visual 的具体资产可用性由下载阶段按所选产品检查。
+目录中的整景云量适合初筛，目标地块是否清晰仍需结合局部影像或 UDM2 判断。当前候选表的资产提示按 SR8 生成，SR4/Visual 的实际可用性在下载阶段按所选产品检查。
 
 ## 数据保存、读取与可视化
 
@@ -218,7 +218,7 @@ Basemap 与逐景影像分别保存到各自的输出目录：
 | 数据 | 本地保存形式 | 读取方式 |
 | --- | --- | --- |
 | Basemap | 原生格网 Zarr、来源元数据、SQLite 与 Parquet 索引 | Python 读取像元、区域窗口或时序 |
-| PSScene | 原始 TIFF、随产品提供的 UDM2／XML、JSON 元数据和索引 | QGIS、Rasterio 或其他 GeoTIFF 工具 |
+| PSScene | 原始 TIFF、随产品提供的 UDM2/XML、JSON 元数据和索引 | QGIS、Rasterio 或其他 GeoTIFF 工具 |
 | PSScene 格网时序库（可选） | 从已下载 TIFF 生成的统一格网 Zarr 与索引 | 点位时序和批量区域读取 |
 
 **新版 Basemap 归档保留原生像元、波段及掩膜，入库后不保留中间 TIFF。** PSScene 原始 TIFF 则保留；需要统一空间格网时，可在下载后建立派生库，具体见 [Scenes 格网运行指南](docs/guides/scene_cube.md)。
@@ -237,14 +237,14 @@ print(group["image"]["band_1"][0, 100:110, 100:110])
 
 多光谱影像常用组合如下，数字为从 1 开始的波段编号：
 
-| 产品 | 真彩色 R／G／B | 近红外假彩色 NIR／R／G |
+| 产品 | 真彩色 R/G/B | 近红外假彩色 NIR/R/G |
 | --- | --- | --- |
-| SR4 | 3／2／1 | 4／3／2 |
-| SR8 | 6／4／2 | 8／6／4 |
+| SR4 | 3/2/1 | 4/3/2 |
+| SR8 | 6/4/2 | 8/6/4 |
 
-SR 快视图需要设置显示范围和亮度；显示调整只作用于预览，不改变科学数据。Visual 可直接使用产品自带颜色。制作时间对比时，使用一致的显示参数和空间范围。
+SR 快视图需设置显示范围和亮度，调整仅影响预览，不改变科学数据；Visual 可直接使用自带色彩。制作时序对比时，保持一致的显示参数与空间范围。
 
-仓库的[选区与可视化工作流](.agents/skills/ps-grits-roi-visual-delivery/SKILL.md)涵盖网页快视选区、裁剪下载、几何对齐，以及真／假彩色 PNG、对照 PPT、大 GIF 和微信小 GIF。该流程复用项目脚本，尚未封装为一个通用 GUI 启动命令。
+仓库的[选区与可视化工作流](.agents/skills/ps-grits-roi-visual-delivery/SKILL.md)涵盖网页快视选区、裁剪下载、几何对齐，以及真/假彩色 PNG、对照 PPT、大 GIF 与微信小 GIF。目前通过项目脚本运行，暂未封装独立的 GUI 启动命令。
 
 ## 使用 Coding Agent
 
@@ -252,7 +252,7 @@ SR 快视图需要设置显示范围和亮度；显示调整只作用于预览�
 
 > 阅读 `.agents/skills/ps-grits-stand-downloads/SKILL.md`。使用 `config/local/my_area/` 的区域与日期，检索 PSScene 四波段地表反射率影像。先列出候选日期、覆盖与云量，再按选定清单下载到 `local-data/scenes/`，最后报告文件位置与完成情况。
 
-需要网页选区、真／假彩色对比、PPT 或 GIF 时，使用[选区与可视化技能](.agents/skills/ps-grits-roi-visual-delivery/SKILL.md)。Agent 调用的是同一套下载与读取工具，API key 仍从本机环境读取。
+需要网页选区、真/假彩色对比、PPT 或 GIF 时，使用[选区与可视化技能](.agents/skills/ps-grits-roi-visual-delivery/SKILL.md)。Agent 调用的是同一套下载与读取工具，API key 仍从本机环境读取。
 
 ## 更多文档
 
