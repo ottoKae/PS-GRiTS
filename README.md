@@ -2,6 +2,8 @@
   <img src="assets/logo.svg" width="224" height="189" alt="PS-GRiTS：橙色卫星轨道环绕 Basemap 拼接格网与 PSScene 叠放影像">
 </p>
 
+<p align="right"><a href="README.md">简体中文</a> | <a href="README_EN.md">English</a></p>
+
 <p align="center">
   <em>按区域与时间获取 Planet 影像，构建可复用的光学时序库。</em>
   <br>
