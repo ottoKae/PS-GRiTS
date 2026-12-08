@@ -1,0 +1,4 @@
+interface:
+  display_name: "PlanetScope 选区下载与可视化交付"
+  short_description: "网页框选ROI、批量下载PlanetScope、几何配准与雪景显示，交付快视图、PPT和GIF"
+  default_prompt: "使用 $ps-grits-roi-visual-delivery 完成网页ROI选区、PlanetScope批量下载及真/假彩色PPT和GIF交付。"

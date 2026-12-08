@@ -1,4 +1,4 @@
 interface:
-  display_name: "PS-GRiTS Stand Downloads"
-  short_description: "Operate Basemap Zarr and PSScene TIFF downloads"
-  default_prompt: "Use $ps-grits-stand-downloads to plan or operate a bounded PS-GRiTS download and report verified coverage."
+  display_name: "PS-GRiTS Downloads and ROI Workflow"
+  short_description: "Download Planet imagery and route ROI visual delivery"
+  default_prompt: "Use $ps-grits-stand-downloads to download or resume Planet imagery, verify coverage, and route ROI previews and visual delivery to the repository workflow."

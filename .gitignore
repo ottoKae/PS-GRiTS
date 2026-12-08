@@ -1,3 +1,4 @@
+# Python environments, builds and caches
 __pycache__/
 .venv/
 *.py[cod]
@@ -7,42 +8,53 @@ __pycache__/
 dist/
 build/
 
-# Local data, experiments and credentials; compact evidence lives in docs/evidence/.
-.tmp/
-.test-tmp/
+# Credentials and local settings
 .env
 .env.*
+.aws/
+.ssh/
+.netrc
+*.key
+*.pem
+*.p12
+*.pfx
+credentials.json
+secrets.json
+
+# Imagery, spatial inputs, indexes and delivery packages
 *.zarr/
 *.tif
 *.tiff
 *.sqlite
 *.sqlite-*
-/runs/
-/tooling/diagnostics/*
-!/tooling/diagnostics/zarr_ab/
-/config/fc001_phase*/
-# Private research inputs and frozen live-run inventories stay local.
-/config/w16_007360/
-/config/dated_gapfill29_20260921_v1/
-/config/dated_gapfill29_20260921_v2/
-/config/drc_east_historical_test_20260926/
-/tooling/diagnostics/zarr_ab/p5b_20260920/freeze/
-/docs/evidence/sample_manifest.csv
-/config/local/
-/release-artifacts/
-/local-data/
-
-# Local study-specific review tools and inputs; keep them outside the core repo.
-/tooling/mapping/
-/config/gba_eucalyptus_pilot_20260923/
-
-# One-off G29 diagnostics depend on the ignored dated diagnostic source tree.
-# Keep reusable unit tests under tests/ tracked; ignore only these local probes.
-/tests/test_g29_source_queue.py
-/tests/test_g29_watchdog.py
-.agents/skills/ps-grits-stand-downloads/references/g29-monitoring-and-recovery.md
-
 *.parquet
 *.gpkg
-# Superseded dated plans stay available locally; README and docs/storage.md are current.
+*.zip
+*.log
+/runs/
+/local-data/
+/release-artifacts/
+.tmp/
+.test-tmp/
+
+# Share synthetic configuration only
+/config/*
+!/config/example/
+
+# Local designs, experiments and one-off diagnostics
+/docs/internal/
+/docs/design/
+/docs/evidence/
+/docs/decisions/
+/docs/*design*.md
+/docs/*plan*.md
 /docs/*202609*.md
+/tooling/diagnostics/
+/tooling/mapping/
+/.agents/skills/*/references/
+
+# Study-specific tests depend on the private diagnostics above
+/tests/test_p5b_plan.py
+/tests/test_shenzhen_*.py
+/tests/test_g29_source_queue.py
+/tests/test_g29_watchdog.py

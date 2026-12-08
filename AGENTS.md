@@ -11,10 +11,21 @@ invoke `$ps-grits-stand-downloads` before choosing commands. The repository
 keeps a standalone entry at `.agents/skills/ps-grits-stand-downloads/SKILL.md`.
 In the parent workspace, the canonical maintained copy is
 `.agents/skills/ps-grits-stand-downloads/SKILL.md` relative to that workspace root;
-when both are available, use that copy and do not edit both versions.
+when both are available, use that copy as the maintained authority. The
+repository copy supports standalone use. When asked to synchronize skills,
+merge unique workflow content first, remove personal paths and private run
+identifiers from shareable text, then synchronize the same skill files.
 
 If the skill is unavailable, read `README.md` and the relevant design contract
 under `docs/` before acting. Do not invent a command from a historical plan.
+
+For web quicklook ROI selection and RGB/false-color visual delivery, invoke
+`$ps-grits-roi-visual-delivery` at
+`.agents/skills/ps-grits-roi-visual-delivery/SKILL.md`. This repository-local
+skill is the canonical workflow for clipping, alignment, reflectance and snow
+display, PNG quicklooks, comparison PPT, and large/WeChat GIF delivery. Keep
+its download steps consistent with the download skill above; do not install
+a duplicate copy elsewhere.
 
 ## Operating rules
 

@@ -8,6 +8,21 @@ spec.loader.exec_module(publication)
 
 
 class PublicationTests(unittest.TestCase):
+    def test_private_docs_and_unreviewed_images_are_not_publishable(self):
+        findings = publication.check_files({
+            'docs/internal/plan.md': b'Local experiment',
+            'assets/unknown.gif': b'GIF89a\xff',
+            'README.md': b'<img src="assets/missing.gif">',
+        })
+        self.assertEqual(len(findings), 3)
+
+    def test_reviewed_asset_requires_exact_content(self):
+        name = 'assets/demos/moergele_seasons.gif'
+        source = Path(__file__).resolve().parents[1] / name
+        self.assertEqual(publication.check_files({name: source.read_bytes()}), [])
+        findings = publication.check_files({name: source.read_bytes() + b'changed'})
+        self.assertTrue(any('asset changed' in row['reason'] for row in findings))
+
     def test_staged_snapshot_rejects_private_files_and_missing_links_without_secrets(self):
         secret = 'ghp_' + 'x' * 30
         files = {
