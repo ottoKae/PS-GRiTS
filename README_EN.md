@@ -13,11 +13,12 @@
   <a href="#choose-a-product"><img src="https://img.shields.io/badge/Planet-Basemap%20%2F%20PSScene-042566" alt="Planet Basemap / PSScene"></a>
   <a href="#read-a-time-series"><img src="https://img.shields.io/badge/Data-TIFF%20%2B%20Zarr-6B51A3" alt="TIFF + Zarr"></a>
 </p>
-<p align="center"><a href="#tidal-flats-in-shenzhen-bay">Bay</a> · <a href="#the-moergele-river-in-2025">Grasslands</a> · <a href="#quick-start">Setup</a> · <a href="#read-a-time-series">Read</a> · <a href="#documentation-and-licensing">Docs</a></p>
+<p align="center"><a href="#choose-a-product">Products</a> · <a href="#band-order">Bands</a> · <a href="#the-quad-grid">Quad grid</a><br>
+  <a href="#tidal-flats-in-shenzhen-bay">Bay</a> · <a href="#the-moergele-river-in-2025">Grasslands</a> · <a href="#quick-start">Setup</a> · <a href="#read-a-time-series">Read</a> · <a href="#documentation-and-licensing">Docs</a></p>
 
 ---
 
-🛰️ **[PS-GRiTS](https://github.com/ottoKae/PS-GRiTS)** is part of [GRiTS Data Cubes](https://github.com/ottoKae#-grits-data-cubes). Use [PSScene](#download-planetscope-scenes) for individual acquisitions or [Basemap](#download-basemap-mosaics) for monthly mosaics.
+🛰️ **[PS-GRiTS](https://github.com/ottoKae/PS-GRiTS)** is part of [GRiTS Data Cubes](https://github.com/ottoKae#-grits-data-cubes). Use [PSScene](#download-planetscope-scenes) for individual acquisitions or [Basemap](#download-basemap-mosaics) for periodic mosaics.
 
 🔑 Search with a [Planet account](https://www.planet.com/) and API key. Access and quota depend on your account.<br>
 📦 Preview downloads, then reuse local imagery by area and date.<br>
@@ -64,6 +65,56 @@
 </details>
 
 Both animations use selected [PlanetScope](https://docs.planet.com/data/imagery/planetscope/) images. Frame labels show Beijing time (UTC+8). Frames play at a constant rate even though acquisitions are unevenly spaced. Only the previews are included here. Access to the source imagery requires separate permission.
+
+## Choose a product
+
+For a change that lasts a few days, such as the waterline shift in Shenzhen Bay, choose **[PSScene](#download-planetscope-scenes)**. Each 3 m PlanetScope scene has its own acquisition time. To compare the same area month by month, choose **[Basemap](#download-basemap-mosaics)**. A mosaic can combine pixels acquired on different days.
+
+| Product | Typical use |
+| --- | --- |
+| **PSScene Visual** | Inspect a single acquisition in natural colour. |
+| **PSScene SR4** | Track a waterline or calculate NDVI for each acquisition. |
+| **PSScene SR8** | Measure red-edge reflectance on a specific date. |
+| **Basemap Visual** | Compare landscapes in RGB across periods. |
+| **Basemap SR4** | Map vegetation using red and near-infrared bands in each mosaic. |
+| **Basemap SR8** | Compare red-edge and yellow reflectance across periods. |
+
+- **PSScene** · `scene-plan --profile` accepts `visual`, `sr4` and `sr8` (default). Each download includes a full-scene TIFF and item metadata. SR profiles add a UDM2 quality mask and XML metadata.
+- **Basemap** · Run `psgrits series` to find a weekly, biweekly, monthly or quarterly series. Select it with `basemap-catalog --series-id` or select one mosaic with `--mosaic-id`. Searching three months of a monthly series still returns monthly mosaics. For a quarterly composite, select a quarterly series and use `--cadence quarterly`.
+
+Check your account access and historical coverage before planning. Keep the two archives in separate directories. SQLite and Parquet indexes record where each observation came from.
+
+### Band order
+
+**Visual** provides RGB for display. **SR4** and **SR8** provide four or eight surface reflectance bands, including near-infrared (NIR). [PlanetScope band numbers](https://docs.planet.com/data/imagery/planetscope/#band-order) start at 1. The table lists spectral bands only. An optional alpha band indicates transparency.
+
+| Band | Visual | SR4 | SR8 |
+| --- | --- | --- | --- |
+| 1 | Red | Blue | Coastal blue |
+| 2 | Green | Green | Blue |
+| 3 | Blue | Red | Green I |
+| 4 | — | NIR | Green II |
+| 5 | — | — | Yellow |
+| 6 | — | — | Red |
+| 7 | — | — | Red edge |
+| 8 | — | — | NIR |
+
+Band 4 in SR8 is labelled *Green* in PSScene and *Green II* in mosaics. For the two examples above, read each triplet in display order (R/G/B).
+
+- **[Shenzhen Bay](#tidal-flats-in-shenzhen-bay)** · NIR / red / green → SR4 `4/3/2` or SR8 `8/6/4`. Visual has no NIR band.
+- **[Moergele River](#the-moergele-river-in-2025)** · Red / green / blue → Visual `1/2/3`, SR4 `3/2/1` or SR8 `6/4/2`.
+
+For a [red and NIR time series](#read-a-time-series), use `--bands 3 4` with SR4 or `--bands 6 8` with SR8.
+
+### The Quad grid
+
+**Series → Mosaic → Quad**. A series defines the product and cadence. Each mosaic covers one period and is divided into tiles called **Quads**. In the plan, `mosaic_id` identifies the mosaic and `quad_id` locates a tile within it.
+
+**How many tiles will I download?** PS-GRiTS downloads full Quads. If two plots share one tile in each of three monthly mosaics, six plot–month matches require **three downloads** (`quad_assets` = 3). If a plot straddles a tile boundary, both tiles count.
+
+[Planet’s mosaic grid](https://docs.planet.com/data/imagery/mosaics/#mosaic-quads) uses Web Mercator (EPSG:3857). At zoom 15, a pixel spans about 4.77 m on the ground at the equator and less at higher latitudes. Most Quads are **4096 × 4096 pixels**. Global Monthly mosaics from January 2016 through June 2017 used **2048 × 2048**. Check `grid.quad_size` in the mosaic metadata.
+
+Each Quad observation is stored in Zarr on its native grid with validity masks. Before comparing a pixel across dates, check that the observations share the same `grid_id` and `band_schema_id`. For PSScene, [build a separate grid](#read-a-time-series) from the archived TIFFs.
 
 ## Quick start
 
@@ -137,25 +188,7 @@ Copy the [synthetic templates](config/example/) to `config/local/my_area/` and r
 - Use `time_windows_scenes.csv` for PSScene or `time_windows.csv` for Basemap. Match each window by `plot_id`. Searches include both dates in UTC.
 - Optionally supply `research_polygon.geojson` to check local coverage and quality after download.
 
-## Choose a product
-
-[PSScene](#download-planetscope-scenes) preserves acquisition times and the original full-scene TIFFs. [Basemap](#download-basemap-mosaics) stores complete tiles (Quads) that intersect the area of interest as native-grid Zarr observations. Keep them in separate directories. SQLite and Parquet indexes track the sources.
-
-<details>
-<summary>Visual, SR4, SR8 and band combinations</summary>
-
-Choose Visual for RGB previews. Use surface reflectance (SR) for near-infrared imagery or quantitative analysis. Band numbers start at 1.
-
-| Product | RGB | NIR/red/green |
-| --- | --- | --- |
-| SR4 | 3/2/1 | 4/3/2 |
-| SR8 | 6/4/2 | 8/6/4 |
-
-PSScene accepts `--profile sr4`, `sr8` (default) or `visual`. SR4 contains blue, green, red and near-infrared. SR8 adds coastal blue, green I, yellow and red edge. The SR profiles include UDM2 masks and XML. All three keep scene metadata. Check band availability and access for each historical scene.
-
-For [Basemap](https://docs.planet.com/data/imagery/mosaics/), the series sets the product and cadence. A three-month search on a monthly series returns matching monthly mosaics. For quarterly imagery choose a quarterly series and `--cadence quarterly`. Use `--mosaic-id` for a single mosaic.
-
-</details>
+### Plan a download
 
 **Start with one item.** After a search, open the reported `candidates.csv` and set `selected=true` only on the row you want. Replace `CANDIDATES.csv` with that file path. After planning, substitute the returned `plan` and `plan_id` for `PLAN.json` and `PLAN_ID`.
 

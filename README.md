@@ -13,11 +13,12 @@
   <a href="#选择产品"><img src="https://img.shields.io/badge/Planet-Basemap%20%2F%20PSScene-042566" alt="Planet Basemap / PSScene"></a>
   <a href="#读取时间序列"><img src="https://img.shields.io/badge/Data-TIFF%20%2B%20Zarr-6B51A3" alt="TIFF + Zarr"></a>
 </p>
-<p align="center"><a href="#深圳湾的潮滩">深圳湾</a> · <a href="#莫尔格勒河的四季">莫尔格勒河</a> · <a href="#快速开始">安装</a> · <a href="#读取时间序列">读取</a> · <a href="#文档与许可">文档</a></p>
+<p align="center"><a href="#选择产品">产品选择</a> · <a href="#波段顺序">波段顺序</a> · <a href="#quad-格网">Quad 格网</a><br>
+  <a href="#深圳湾的潮滩">深圳湾</a> · <a href="#莫尔格勒河的四季">莫尔格勒河</a> · <a href="#快速开始">安装</a> · <a href="#读取时间序列">读取</a> · <a href="#文档与许可">文档</a></p>
 
 ---
 
-🛰️ **[PS-GRiTS](https://github.com/ottoKae/PS-GRiTS)** 属于 [GRiTS Data Cubes](https://github.com/ottoKae#-grits-data-cubes) 系列。看单次拍摄选 [PSScene](#下载-planetscope-逐景影像)，比较月度合成选 [Basemap](#下载-basemap-合成影像)。
+🛰️ **[PS-GRiTS](https://github.com/ottoKae/PS-GRiTS)** 属于 [GRiTS Data Cubes](https://github.com/ottoKae#-grits-data-cubes) 系列。看单次拍摄选 [PSScene](#下载-planetscope-逐景影像)，比较多期合成选 [Basemap](#下载-basemap-合成影像)。
 
 🔑 在线检索需要 [Planet 账户](https://www.planet.com/) 和 API key。下载范围与额度取决于账户授权。<br>
 📦 先预演再下载，按区域和日期复用本地影像。<br>
@@ -64,6 +65,56 @@
 </details>
 
 两组动图均由 [PlanetScope](https://docs.planet.com/data/imagery/planetscope/) 影像制作。帧内时间为北京时间（UTC+8），播放间隔固定，实际观测间隔不等。仓库只提供动图，原始影像需另行获得授权。
+
+## 选择产品
+
+要追踪深圳湾水边线这样几天内就能看到的变化，选 **[PSScene](#下载-planetscope-逐景影像)**。每景 3 米分辨率的 PlanetScope 影像都保留拍摄时间。要逐月比较同一片区域，选 **[Basemap](#下载-basemap-合成影像)**。同一期合成图中的像元可能来自不同日期。
+
+| 产品 | 适用场景 |
+| --- | --- |
+| **PSScene Visual** | 查看某次拍摄的真彩色影像。 |
+| **PSScene SR4** | 逐景追踪水边线或计算 NDVI。 |
+| **PSScene SR8** | 提取特定日期的红边反射率。 |
+| **Basemap Visual** | 用真彩色合成图对比不同时期的地貌。 |
+| **Basemap SR4** | 用每期合成图的红光与近红外波段分析植被。 |
+| **Basemap SR8** | 结合红边和黄光等波段，比较多期合成影像。 |
+
+- **PSScene** · `scene-plan --profile` 可选 `visual`、`sr4` 或 `sr8`（默认）。三者都保留整景 TIFF 和影像元数据。SR 产品还包含 UDM2 质量掩膜和 XML 元数据。
+- **Basemap** · 用 `psgrits series` 查找周、双周、月或季度系列。用 `basemap-catalog --series-id` 指定系列，或用 `--mosaic-id` 指定单期合成图。查询月度系列的三个月，得到的仍是各月合成图。需要季度合成时，选择季度系列并指定 `--cadence quarterly`。
+
+制定计划前，先核对账户权限和历史覆盖范围。两类产品分目录保存，用 SQLite 和 Parquet 索引追溯每次观测的来源。
+
+### 波段顺序
+
+**Visual** 提供显示用的真彩色 RGB。**SR4** 和 **SR8** 分别提供 4 个和 8 个地表反射率波段，均包含近红外（NIR）。[PlanetScope 波段编号](https://docs.planet.com/data/imagery/planetscope/#band-order)从 1 开始。下表只列光谱波段，部分影像还带有表示透明度的 Alpha 通道。
+
+| 波段 | Visual | SR4 | SR8 |
+| --- | --- | --- | --- |
+| 1 | 红光 | 蓝光 | 海岸蓝 |
+| 2 | 绿光 | 绿光 | 蓝光 |
+| 3 | 蓝光 | 红光 | 绿光 I |
+| 4 | — | 近红外 | 绿光 II |
+| 5 | — | — | 黄光 |
+| 6 | — | — | 红光 |
+| 7 | — | — | 红边 |
+| 8 | — | — | 近红外 |
+
+SR8 的第 4 波段在 PSScene 中称为 *Green*，在合成产品中称为 *Green II*。下面两组配色均按显示通道顺序（R/G/B）排列。
+
+- **[深圳湾](#深圳湾的潮滩)** · 近红外、红光、绿光 → SR4 用 `4/3/2`，SR8 用 `8/6/4`。Visual 没有近红外波段。
+- **[莫尔格勒河](#莫尔格勒河的四季)** · 红光、绿光、蓝光 → Visual 用 `1/2/3`，SR4 用 `3/2/1`，SR8 用 `6/4/2`。
+
+提取[红光与近红外时间序列](#读取时间序列)时，SR4 用 `--bands 3 4`，SR8 用 `--bands 6 8`。
+
+### Quad 格网
+
+**系列（Series）→ 合成图（Mosaic）→ 瓦片（Quad）**。系列确定产品和合成周期，每期合成图按格网切分成多块 **Quad**。下载计划中的 `mosaic_id` 标识合成图，`quad_id` 标识图内的瓦片。
+
+**一次要下载多少块瓦片？** PS-GRiTS 按完整 Quad 下载。假设两个样地都在同一块瓦片内，连续三个月各有一期合成图。两个样地各匹配三期，合计只需下载 **3 块瓦片**（`quad_assets` = 3）。如果样地跨越两块瓦片，当期就需要两块。
+
+[Planet 合成格网](https://docs.planet.com/data/imagery/mosaics/#mosaic-quads)采用 Web 墨卡托投影（EPSG:3857）。在第 15 级缩放下，赤道附近每个像元对应约 4.77 米，纬度越高，对应的地面距离越短。常见 Quad 为 **4096 × 4096 像元**，2016 年 1 月至 2017 年 6 月的 Global Monthly 产品为 **2048 × 2048 像元**。实际尺寸请查看合成图元数据中的 `grid.quad_size`。
+
+每期每块 Quad 按原生格网写入 Zarr，并保留有效性掩膜。跨期比较同一像元前，先核对 `grid_id` 和 `band_schema_id` 是否一致。PSScene 则从归档的 TIFF [另建统一格网](#读取时间序列)。
 
 ## 快速开始
 
@@ -137,25 +188,7 @@ export PL_API_KEY
 - PSScene 用 `time_windows_scenes.csv`，Basemap 用 `time_windows.csv`。用 `plot_id` 关联区域，起止日期均计入，按 UTC 检索。
 - 可选的 `research_polygon.geojson` 用于下载后检查地块覆盖与质量。
 
-## 选择产品
-
-**按拍摄时间看变化**，用 [PSScene](#下载-planetscope-逐景影像) 下载完整景并保留原始 TIFF。**按合成周期看变化**，用 [Basemap](#下载-basemap-合成影像) 下载与选区相交的完整瓦片（Quad），按原生格网写入 Zarr。两类产品分目录保存，用 SQLite 和 Parquet 索引追溯来源。
-
-<details>
-<summary>Visual、SR4、SR8 及真彩色和假彩色的波段组合</summary>
-
-Visual 适合浏览 RGB 影像。需要近红外或定量分析时，选择地表反射率产品（SR）。以下波段编号从 1 开始。
-
-| 产品 | 真彩色 RGB | 假彩色 NIR/R/G |
-| --- | --- | --- |
-| SR4 | 3/2/1 | 4/3/2 |
-| SR8 | 6/4/2 | 8/6/4 |
-
-PSScene 的 `--profile` 可选 `sr4`、`sr8`（默认）或 `visual`。SR4 有蓝、绿、红和近红外。SR8 另有海岸蓝、绿 I、黄和红边。SR 产品随附 UDM2 和 XML，三个选项都保留影像元数据。历史景的波段和权限需逐景确认。
-
-[Basemap](https://docs.planet.com/data/imagery/mosaics/) 的产品与周期由所选系列决定。查询三个月的月度系列，返回匹配的月合成产品。季度合成需选相应系列和 `--cadence quarterly`。单份合成产品可指定 `--mosaic-id`。
-
-</details>
+### 制定下载计划
 
 **第一次试用只选一项。** 检索后打开命令返回的 `candidates.csv`，仅将目标行设为 `selected=true`。将 `CANDIDATES.csv` 换成该表的路径，将 `PLAN.json` 和 `PLAN_ID` 换成计划返回的 `plan` 和 `plan_id`。
 
