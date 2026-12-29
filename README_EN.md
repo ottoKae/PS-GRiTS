@@ -1,79 +1,75 @@
+<p align="center"><img src="assets/logo.svg" width="224" height="189" alt="PS-GRiTS"></p>
 <p align="center">
-  <img src="assets/logo.svg" width="224" height="189" alt="PS-GRiTS logo: an orange satellite orbit around a Basemap grid and stacked PSScene imagery">
+  <strong>A local PlanetScope data cube</strong><br>
+  <em>Track a pixel across acquisition dates.</em>
 </p>
-
-<p align="right"><a href="README.md">简体中文</a> | <a href="README_EN.md">English</a></p>
-
+<p align="center"><a href="README.md" lang="zh-CN">简体中文</a> | <strong>English</strong></p>
 <p align="center">
-  <em>Retrieve Planet imagery by area and date, and build reusable optical time series.</em>
-  <br>
-  <em>Connect composite basemaps and multispectral scenes for downloading, analysis, and change visualization.</em>
-</p>
-
-<p align="center">
-  <a href="#installation"><img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.12 or later"></a>
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/version-0.1.0-orange" alt="Source version 0.1.0"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-green" alt="Apache 2.0 code license"></a>
+  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.12+"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/CLI-psgrits-FE7402" alt="psgrits CLI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Apache--2.0-237C73" alt="Apache-2.0 software license"></a>
 </p>
 <p align="center">
-  <a href="#download-basemap-mosaics"><img src="https://img.shields.io/badge/Basemap-mosaics-3776AB" alt="Basemap composite imagery"></a>
-  <a href="#download-planetscope-scenes"><img src="https://img.shields.io/badge/PSScene-multispectral-FE7402" alt="PSScene multispectral imagery"></a>
+  <a href="#choose-a-product"><img src="https://img.shields.io/badge/Planet-Basemap%20%2F%20PSScene-042566" alt="Planet Basemap / PSScene"></a>
+  <a href="#read-a-time-series"><img src="https://img.shields.io/badge/Data-TIFF%20%2B%20Zarr-6B51A3" alt="TIFF + Zarr"></a>
 </p>
+<p align="center"><a href="#tidal-flats-in-shenzhen-bay">Bay</a> · <a href="#the-moergele-river-in-2025">Grasslands</a> · <a href="#quick-start">Setup</a> · <a href="#read-a-time-series">Read</a> · <a href="#documentation-and-licensing">Docs</a></p>
 
 ---
 
-<table>
-  <tr>
-    <th width="50%">Shenzhen Bay · Tidal-flat change</th>
-    <th width="50%">Inner Mongolia · Seasonal grassland change</th>
-  </tr>
-  <tr>
-    <td align="center"><img src="assets/demos/shenzhen_bay_tides.gif" width="320" alt="Water and tidal flats in Shenzhen Bay across dates, shown in near-infrared false color"></td>
-    <td align="center"><img src="assets/demos/moergele_seasons.gif" width="320" alt="Grassland in Inner Mongolia changing from green to yellow and snow-covered, shown in natural color"></td>
-  </tr>
-  <tr>
-    <td align="center">12 dates · near-infrared false color</td>
-    <td align="center">15 dates · natural color</td>
-  </tr>
-</table>
+🛰️ **[PS-GRiTS](https://github.com/ottoKae/PS-GRiTS)** is part of [GRiTS Data Cubes](https://github.com/ottoKae#-grits-data-cubes). Use [PSScene](#download-planetscope-scenes) for individual acquisitions or [Basemap](#download-basemap-mosaics) for monthly mosaics.
 
-*Imagery: PlanetScope. These selected observations are from different dates; each frame shows its date. Open the [Shenzhen Bay GIF](assets/demos/shenzhen_bay_tides.gif) or [grassland GIF](assets/demos/moergele_seasons.gif).*
+🔑 Search with a [Planet account](https://www.planet.com/) and API key. Access and quota depend on your account.<br>
+📦 Preview downloads, then reuse local imagery by area and date.<br>
+🤖 A [coding agent](#using-a-coding-agent) can list dates locally and wait for your approval to download.
 
-## What data can I download?
+## Tidal flats in Shenzhen Bay
 
-| Product | Temporal coverage | Bands | Typical use | Selection in the tool |
-| --- | --- | --- | --- | --- |
-| **Basemap Visual** | Weekly, biweekly, monthly, quarterly, and other composite products | RGB, usually with an alpha band | Map viewing, landscape change, and visual interpretation | Select a series with `basemap-catalog` |
-| **Basemap SR4** | Depends on the selected series | Blue, green, red, near-infrared | True/false-color composites and vegetation analysis | Select a four-band surface-reflectance series |
-| **Basemap SR8** | Depends on the selected series | 8 multispectral bands | Multispectral analysis, including red-edge bands | Select an eight-band surface-reflectance series |
-| **PSScene SR4** | Individual acquisitions with acquisition times | Blue, green, red, near-infrared | Tracking harvest, land clearing, tides, and other events | `scene-plan --profile sr4` |
-| **PSScene SR8** | Individual acquisitions with acquisition times | 8 multispectral bands | Per-scene multispectral analysis | `scene-plan --profile sr8` (default) |
-| **PSScene Visual** | Individual acquisitions with acquisition times | RGB | Direct viewing in natural color | `scene-plan --profile visual` |
+**How does the waterline shift in four days?** These **12 selected observations** span 4 January to 24 March 2025. Look at the river mouth near the centre. Broad grey-brown flats flank the channel on 7 January. By 11 January only small patches are visible.
 
-**Choosing a product:** Use Basemap Visual for composite landscape views, SR4 for RGB plus near-infrared, and PSScene when acquisition dates matter. Visual products are color images for display and do not contain near-infrared. SR products are surface-reflectance data and can be used for quantitative analysis.
+<p align="center">
+  <a href="assets/demos/shenzhen_bay_tides.gif"><img src="assets/demos/shenzhen_bay_tides.gif" width="416" alt="Twelve false-colour views of Shenzhen Bay. The flats visible on 7 January lie mostly under dark water on 11 January."></a>
+</p>
+
+**Near-infrared false colour** · Near-infrared, red and green map to RGB. Vegetation appears red and water looks dark. The images show the position of the waterline. Measuring tide height requires additional data.
 
 <details>
-<summary>Bands, cadence, and access</summary>
+<summary>12 dates · 2025 (MM-DD) in loop order</summary>
 
-- **Bands and companion files:** The eight bands are coastal blue, blue, green I, green, yellow, red, red edge, and near-infrared. PSScene SR4/SR8 downloads include UDM2 quality masks, XML, and image metadata. Visual downloads include imagery and metadata.
-- **Composite cadence:** Basemap cadence is determined by the provider's product. Querying three months from a monthly series returns three monthly images; it does not create a quarterly composite. A standalone composite can also be selected by Mosaic ID.
-- **Account access:** Available products, dates, areas, and download quotas depend on account permissions. Historical imagery may not be available in an eight-band version. See the official [PlanetScope](https://docs.planet.com/data/imagery/planetscope/) and [Basemap / Mosaics](https://docs.planet.com/data/imagery/mosaics/) documentation.
+- **01–03** 01-04 · 01-06 · 01-07
+- **04–06** 01-09 · 01-11 · 01-12
+- **07–08** 02-04 · 02-09
+- **09–12** 03-19 · 03-20 · 03-23 · 03-24
 
 </details>
 
-## Where to start
+## The Moergele River in 2025
 
-- **First time here:** Review [product selection](#what-data-can-i-download), [API key setup](#create-an-account-and-configure-an-api-key), [installation](#installation), and [area and date inputs](#prepare-your-area-and-dates).
-- **Monthly or quarterly composites:** Follow [the Basemap workflow](#download-basemap-mosaics).
-- **Multispectral imagery from specific dates:** Follow [the PSScene workflow](#download-planetscope-scenes).
-- **Already have imagery:** See [data storage, reading, and visualization](#data-storage-reading-and-visualization).
-- **Using a Coding Agent:** Start with [the task examples](#using-a-coding-agent).
+**How does the grassland change around the same river bends?** These **15 views** show the same stretch of the river in Inner Mongolia. On 10 August the river winds through green grass. By 25 October the grass is brown. On 1 November snow covers much of the valley.
 
-## Installation
+<p align="center">
+  <a href="assets/demos/moergele_seasons.gif"><img src="assets/demos/moergele_seasons.gif" width="416" alt="Fifteen natural-colour views of the Moergele River in Inner Mongolia, from green summer grass to brown autumn hills and snow."></a>
+</p>
 
-Python **3.12 or later** is required. Create and activate a virtual environment from the repository root:
+**Natural colour** · The image uses the red, green and blue bands. The loop runs from June to December, then returns to January through April of the **same year**. No May scene was selected.
 
-<details open>
+<details>
+<summary>15 dates · 2025 (MM-DD) in loop order</summary>
+
+- **01–04** 06-21 · 07-07 · 08-10 · 09-26
+- **05–07** 10-04 · 10-14 · 10-25
+- **08–11** 11-01 · 11-07 · 11-20 · 12-24
+- **12–15** 01-30 · 02-14 · 03-18 · 04-14
+
+</details>
+
+Both animations use selected [PlanetScope](https://docs.planet.com/data/imagery/planetscope/) images. Frame labels show Beijing time (UTC+8). Frames play at a constant rate even though acquisitions are unevenly spaced. Only the previews are included here. Access to the source imagery requires separate permission.
+
+## Quick start
+
+Use **Python 3.12+**. Create and activate a virtual environment from the repository root.
+
+<details>
 <summary>Windows · PowerShell</summary>
 
 ```powershell
@@ -93,30 +89,27 @@ source .venv/bin/activate
 
 </details>
 
-After activation, use the same commands on all platforms:
-
 ```sh
 python -m pip install -e ".[quad,scenes]"
 psgrits --help
 ```
 
-After [configuring your API key](#create-an-account-and-configure-an-api-key), run `psgrits series` to list Basemap series available to your account.
+A list of subcommands confirms the installation. Help and local reads work offline. On Windows, choose short paths to leave room for temporary Zarr filenames.
 
-## Create an account and configure an API key
+### Connect your Planet account
 
-You need a **Planet account** with access to the imagery products you want to use. Sign in at [Planet](https://www.planet.com/), then get an API key from **My Settings** (see [Planet's authentication guide](https://docs.planet.com/develop/authentication/#obtaining-your-api-key)). Creating an account alone does not grant access to every imagery product.
+Sign in to Planet and get your [API key](https://docs.planet.com/develop/authentication/#obtaining-your-api-key) under **My Settings**. The commands below set `PL_API_KEY` in the current shell only. Keep the key out of configuration files, Git and chat.
 
-<details open>
-<summary>Windows · Enter and save an API key</summary>
+<details>
+<summary>Windows · Enter the key privately or load an existing user variable</summary>
 
 ```powershell
-$secureKey = Read-Host 'Planet API key' -AsSecureString
-$env:PL_API_KEY = [System.Net.NetworkCredential]::new('', $secureKey).Password
-[Environment]::SetEnvironmentVariable('PL_API_KEY', $env:PL_API_KEY, 'User')
-Remove-Variable secureKey
+$key = Read-Host 'Planet API key' -AsSecureString
+$env:PL_API_KEY = [System.Net.NetworkCredential]::new('', $key).Password
+Remove-Variable key
 ```
 
-If a future IDE terminal does not see the saved key, run:
+If you have already set a Windows user variable, load it instead.
 
 ```powershell
 $env:PL_API_KEY = [Environment]::GetEnvironmentVariable('PL_API_KEY', 'User')
@@ -125,170 +118,203 @@ $env:PL_API_KEY = [Environment]::GetEnvironmentVariable('PL_API_KEY', 'User')
 </details>
 
 <details>
-<summary>Linux / macOS · Set the key for the current terminal</summary>
+<summary>Linux / macOS · Enter the key without echoing it</summary>
 
 ```sh
-export PL_API_KEY="YOUR_API_KEY"
+printf 'Planet API key: '
+read -r -s PL_API_KEY
+printf '\n'
+export PL_API_KEY
 ```
 
 </details>
 
-Keep the key in your local environment. Do not put it in code or commit it to Git. PS-GRiTS handles API authentication and download requests.
+### Prepare your area and dates
 
-## Prepare your area and dates
+Copy the [synthetic templates](config/example/) to `config/local/my_area/` and replace the area and dates. The examples illustrate the input format. The actual study boundaries and orders for the animations are private.
 
-Copy the [example configuration](config/example) to a task directory such as `config/local/my_area/`, then edit the area and dates:
+- In `download_aois.geojson`, use WGS84 longitude and latitude, a unique `plot_id` for each area and closed polygon rings without holes.
+- Use `time_windows_scenes.csv` for PSScene or `time_windows.csv` for Basemap. Match each window by `plot_id`. Searches include both dates in UTC.
+- Optionally supply `research_polygon.geojson` to check local coverage and quality after download.
 
-| File | Contents |
-| --- | --- |
-| `download_aois.geojson` | Area boundaries in WGS84 coordinates; each feature has a unique `plot_id` |
-| `time_windows.csv` | Basemap query dates; `source_kind` is `basemaps` |
-| `time_windows_scenes.csv` | PSScene query dates; `source_kind` is `scenes` |
-| `research_polygon.geojson` | Optional; used for post-download plot coverage and local cloud statistics |
+## Choose a product
 
-Example time-window CSV with start and end dates:
+[PSScene](#download-planetscope-scenes) preserves acquisition times and the original full-scene TIFFs. [Basemap](#download-basemap-mosaics) stores complete tiles (Quads) that intersect the area of interest as native-grid Zarr observations. Keep them in separate directories. SQLite and Parquet indexes track the sources.
 
-```csv
-window_id,plot_id,source_kind,start_date,end_date
-site01-2025,site01,scenes,2025-01-01,2025-12-31
-```
+<details>
+<summary>Visual, SR4, SR8 and band combinations</summary>
 
-The `plot_id` values must match between the CSV and GeoJSON. One configuration can contain multiple areas or time windows.
+Choose Visual for RGB previews. Use surface reflectance (SR) for near-infrared imagery or quantitative analysis. Band numbers start at 1.
 
-The Basemap workflow downloads complete **Quads** (imagery tiles) that intersect the area. The PSScene workflow downloads complete scenes. To select an ROI in a web quicklook and download a clipped area, see the [ROI and visualization workflow](.agents/skills/ps-grits-roi-visual-delivery/SKILL.md).
+| Product | RGB | NIR/red/green |
+| --- | --- | --- |
+| SR4 | 3/2/1 | 4/3/2 |
+| SR8 | 6/4/2 | 8/6/4 |
 
-## Download Basemap mosaics
+PSScene accepts `--profile sr4`, `sr8` (default) or `visual`. SR4 contains blue, green, red and near-infrared. SR8 adds coastal blue, green I, yellow and red edge. The SR profiles include UDM2 masks and XML. All three keep scene metadata. Check band availability and access for each historical scene.
 
-The following commands work in PowerShell, Bash, and Zsh. Replace the uppercase placeholders with the paths or IDs returned by the previous step. For monthly imagery, first run `psgrits series` to get a `SERIES_ID`, then search:
+For [Basemap](https://docs.planet.com/data/imagery/mosaics/), the series sets the product and cadence. A three-month search on a monthly series returns matching monthly mosaics. For quarterly imagery choose a quarterly series and `--cadence quarterly`. Use `--mosaic-id` for a single mosaic.
 
-```sh
-psgrits basemap-catalog --aois config/local/my_area/download_aois.geojson --windows config/local/my_area/time_windows.csv --series-id "SERIES_ID" --cadence monthly --output local-data/basemaps
-```
+</details>
 
-Open the generated `candidates.csv` and set `selected=true` for the rows to download. To select every matching image, add `--select-all` during catalog search. For quarterly products, use `--cadence quarterly`. A standalone composite can be specified with `--mosaic-id`.
+**Start with one item.** After a search, open the reported `candidates.csv` and set `selected=true` only on the row you want. Replace `CANDIDATES.csv` with that file path. After planning, substitute the returned `plan` and `plan_id` for `PLAN.json` and `PLAN_ID`.
 
-Create a download plan:
-
-```sh
-psgrits basemap-plan --candidates "CANDIDATES.csv" --output local-data/basemaps --budget-gib 16 --max-asset-mib 2048 --min-free-gib 10
-```
-
-Preview the first item, download it, then verify the archive:
-
-```sh
-psgrits basemap-fetch --plan "PLAN.json" --output local-data/basemaps --max-items 1
-psgrits basemap-fetch --plan "PLAN.json" --output local-data/basemaps --max-items 1 --execute
-psgrits basemap-status --output local-data/basemaps
-psgrits basemap-verify --output local-data/basemaps --report local-data/basemaps/verify.json
-```
-
-The capacity options limit local downloads and reserve disk space. They are independent of the Planet account's area quota.
-
-> **For Basemap, `--max-items N` means the first N entries in the plan, including completed entries.** Increase N to continue. Repeating the same command reuses completed entries; if omitted, the command processes the first 16 entries by default.
+The examples cap incoming data per plan at 16 GiB and individual files at 2048 MiB, reserving 10 GiB of free disk space. Adjust these limits and check your Planet quota separately. Resume with the same plan, output directory and budget ledger.
 
 ## Download PlanetScope scenes
 
-The example below uses **SR4 (RGB + near-infrared)**. First search for candidate scenes:
+Search the [Data API](https://docs.planet.com/develop/apis/data/) by area and time. Screen by acquisition time and scene cloud cover. `footprint_overlap` indicates an intersection only. Check actual coverage separately. Asset hints refer to SR8. The download step checks your selected product.
 
 ```sh
 psgrits catalog --aois config/local/my_area/download_aois.geojson --windows config/local/my_area/time_windows_scenes.csv --output local-data/scenes
 ```
 
-Review the candidate table by date, coverage, and cloud amount, then set `selected=true` for the rows you want. Create a plan:
+<details>
+<summary>Plan and preview one SR4 scene without placing an order</summary>
 
 ```sh
 psgrits scene-plan --candidates "CANDIDATES.csv" --windows config/local/my_area/time_windows_scenes.csv --aois config/local/my_area/download_aois.geojson --output local-data/scenes --profile sr4 --budget-gib 16 --max-asset-mib 2048 --min-free-gib 10
 ```
 
-Preview, download, and verify. For eight-band data or a natural-color product, change `--profile sr4` to `sr8` or `visual`:
+Insert the plan path and check `scene_ids` and `scene_count`. The preview returns `executed: false`.
 
 ```sh
-psgrits scene-fetch --plan "PLAN.json" --output local-data/scenes --max-items 2
-psgrits scene-fetch --plan "PLAN.json" --output local-data/scenes --max-items 2 --execute
+psgrits scene-fetch --plan "PLAN.json" --output local-data/scenes --max-items 1
+```
+
+</details>
+
+<details>
+<summary>After approval, order, download and verify</summary>
+
+`--execute` can submit an order through the [Orders API](https://docs.planet.com/develop/apis/orders/) and consume quota. `--max-items 1` selects at most one scene per new batch. Rerunning resumes an unfinished order first, then later runs can fetch the next batch.
+
+```sh
+psgrits scene-fetch --plan "PLAN.json" --output local-data/scenes --max-items 1 --execute
 psgrits scene-status --plan-id "PLAN_ID" --output local-data/scenes
 psgrits scene-verify --plan-id "PLAN_ID" --output local-data/scenes --report local-data/scenes/verify.json
 ```
 
-> **For PSScene, `--max-items N` means up to N scenes per batch.** Repeating the command resumes an unfinished batch or downloads the next batch. This differs from Basemap's “first N plan entries” behavior.
-
-Scene-level cloud cover is useful for an initial screen. Check local imagery or UDM2 to determine whether the target plot is actually clear. Candidate asset hints are generated for SR8; actual asset availability for SR4 or Visual is checked during download according to the selected product.
-
-## Data storage, reading, and visualization
-
-Basemap and PSScene data are stored in separate output directories:
-
-| Data | Local format | How to read it |
-| --- | --- | --- |
-| Basemap | Native-grid Zarr, source metadata, SQLite and Parquet indexes | Read pixels, spatial windows, or time series with Python |
-| PSScene | Original TIFFs, product-provided UDM2/XML, JSON metadata, and indexes | QGIS, Rasterio, or another GeoTIFF tool |
-| Optional PSScene gridded time series | A common-grid Zarr and index derived from downloaded TIFFs | Point time series and batch spatial reads |
-
-**The new Basemap archive preserves native pixels, bands, and masks; intermediate TIFFs are not retained after ingestion.** Original PSScene TIFFs are retained. To create a common-grid derivative, see the [Scenes gridded workflow](docs/guides/scene_cube.md).
-
-After downloading Basemap data, open the first observation with Python and read a 10 × 10 pixel window:
-
-```python
-import zarr
-from psgrits.basemap_archive import records
-root = "local-data/basemaps"
-group = zarr.open_group(f"{root}/{records(root)[0]['store_path']}", mode="r")
-print(group["image"]["band_1"][0, 100:110, 100:110])
-```
-
-This reads the original values for band 1. Its valid-data mask is `image/mask_1`. See the [Basemap reading API](docs/guides/basemaps.md) for multi-date access.
-
-Common multispectral band combinations are shown below. Band numbers start at 1:
-
-| Product | True color R/G/B | Near-infrared false color NIR/R/G |
-| --- | --- | --- |
-| SR4 | 3/2/1 | 4/3/2 |
-| SR8 | 6/4/2 | 8/6/4 |
-
-SR quicklooks require display-range and brightness settings. These affect previews only, not the scientific data. Visual products can use their supplied colors directly. Keep display settings and spatial extent consistent for time-series comparisons.
-
-The [ROI and visualization workflow](.agents/skills/ps-grits-roi-visual-delivery/SKILL.md) covers web quicklook selection, clipped downloads, geometric alignment, true/false-color PNGs, comparison presentations, large GIFs, and WeChat-sized GIFs. It currently runs through project scripts and does not have a standalone GUI launch command.
-
-## Using a Coding Agent
-
-You can give an Agent an area, date range, and product request directly. For example:
-
-> Read `.agents/skills/ps-grits-stand-downloads/SKILL.md`. Use the area and dates in `config/local/my_area/` to search for four-band PSScene surface-reflectance imagery. First list candidate dates, coverage, and cloud amounts. Then download the selected scenes to `local-data/scenes/` and report their file locations and completion status.
-
-For web ROI selection, true/false-color comparisons, presentations, or GIFs, use the [ROI and visualization skill](.agents/skills/ps-grits-roi-visual-delivery/SKILL.md). The Agent uses the same download and reading tools; the API key remains in the local environment.
-
-## More documentation
-
-<details>
-<summary>Which Planet APIs does the tool use?</summary>
-
-| API | Purpose | Related operation |
-| --- | --- | --- |
-| [Basemaps API](https://docs.planet.com/develop/apis/basemaps/) | Query series, mosaics, and Quads; download composite imagery | `series`, `basemap-*` |
-| [Data API](https://docs.planet.com/develop/apis/data/) | Search scenes by area and date | `catalog` |
-| [Orders API](https://docs.planet.com/develop/apis/orders/) | Submit scene orders and retrieve delivered files | `scene-fetch --execute` |
+Find originals under `local-data/scenes/objects/`. In `verify.json`, `accepted=true` means the files and index passed checks for the whole plan. A single batch may leave a larger plan incomplete. Check local conditions using UDM2 and [`scene-audit`](docs/guides/scenes.md).
 
 </details>
 
-| Topic | Documentation |
-| --- | --- |
-| Basemap products, archive structure, and Python reading | [Basemap products and cadences](docs/guides/basemaps.md) (Chinese) |
-| Scene TIFFs, indexes, and downloads | [Scenes download and archive](docs/guides/scenes.md) (Chinese) |
-| Building a gridded archive and reading points/windows | [Scenes gridded workflow](docs/guides/scene_cube.md) (Chinese) |
-| Existing data structures and legacy monthly archive | [Data storage and capabilities](docs/README.md) (Chinese) |
-| Web ROI selection, display settings, and animated deliverables | [Visualization workflow](.agents/skills/ps-grits-roi-visual-delivery/SKILL.md) (Chinese) |
-| Catalog search and batch downloads with an AI Agent | [Download skill](.agents/skills/ps-grits-stand-downloads/SKILL.md) (Chinese) |
-| Tests and publication scope | [Publication guide](docs/development/publication.md) (Chinese) |
+## Download Basemap mosaics
 
-Tests and local checks:
+Run `psgrits series` to list accessible series. Replace `SERIES_ID` with a monthly series ID and search for Quads with the [Basemaps API](https://docs.planet.com/develop/apis/basemaps/).
+
+```sh
+psgrits basemap-catalog --aois config/local/my_area/download_aois.geojson --windows config/local/my_area/time_windows.csv --series-id "SERIES_ID" --cadence monthly --output local-data/basemaps
+```
+
+<details>
+<summary>Plan and preview one Quad without downloading imagery</summary>
+
+```sh
+psgrits basemap-plan --candidates "CANDIDATES.csv" --output local-data/basemaps --budget-gib 16 --max-asset-mib 2048 --min-free-gib 10
+```
+
+Insert the returned plan path. Check `mosaic_id` and `quad_id` under `sources` and the count in `plan_total`. The preview returns `execute: false`.
+
+```sh
+psgrits basemap-fetch --plan "PLAN.json" --output local-data/basemaps --max-items 1
+```
+
+</details>
+
+<details>
+<summary>After approval, download and check the archive and pixels</summary>
+
+`--max-items 1` selects the **first entry in the plan**, even if it has already been archived. Rerunning reuses it. Increase the limit to advance.
+
+```sh
+psgrits basemap-fetch --plan "PLAN.json" --output local-data/basemaps --max-items 1 --execute
+psgrits basemap-status --output local-data/basemaps
+psgrits basemap-verify --output local-data/basemaps --report local-data/basemaps/verify.json
+```
+
+Find Zarr stores under `local-data/basemaps/cubes/`. Each observation retains native bands and validity masks. The temporary TIFF is removed after ingestion. Compare the sources in `basemap-status` with your plan, then inspect `verified` and `corrupt` in `verify.json`. Validity masks do not measure cloud cover.
+
+</details>
+
+## Read a time series
+
+**How do red and near-infrared values change at one location?** Build a separate Zarr cube from your archived PSScene files. Keep the original TIFFs and each same-day observation. Check alignment on stable features before making fine-scale comparisons.
+
+<details>
+<summary>Build a cube from local PSScene files without placing an order</summary>
+
+After the entire PSScene plan passes verification, use its `PLAN_ID` in a [grid plan](docs/guides/scene_cube.md). The synthetic area lies in UTM zone 17S (EPSG:32717). This example uses a 3 m grid. Choose a projection for your area and budget separately for local storage.
+
+```sh
+psgrits scene-cube-plan --source-root local-data/scenes --source-plan-id "PLAN_ID" --output local-data/scene-grid --utm-epsg 32717 --resolution 3 --budget-gib 16 --min-free-gib 10
+```
+
+Check the slice count and storage budget. Replace `CUBE_PLAN.json` with the returned `plan` path, then build and verify locally.
+
+```sh
+psgrits scene-cube-build --plan "CUBE_PLAN.json" --source-root local-data/scenes --output local-data/scene-grid --execute
+psgrits scene-cube-verify --output local-data/scene-grid --report local-data/scene-grid/verify.json
+```
+
+</details>
+
+List the archived slices.
+
+```sh
+psgrits scene-cube-status --output local-data/scene-grid
+```
+
+Choose an SR4 slice covering your point. Substitute its `cube_product_id` and `target_grid_id` for `PRODUCT_ID` and `GRID_ID`. The example uses the centre of the synthetic template (−81°, −1°). Replace it with a longitude and latitude inside your grid.
+
+```sh
+psgrits scene-cube-point --output local-data/scene-grid --product-id "PRODUCT_ID" --grid-id "GRID_ID" --start 2025-01-01T00:00:00Z --end 2026-01-01T00:00:00Z --x -81 --y -1 --point-crs EPSG:4326 --bands 3 4 --quality-policy clear-only
+```
+
+The query covers 2025, including the start and excluding the end of the interval. Use `acquired_utc` and `observation_ids` to identify each acquisition.
+
+- `values` has axes for observation, band and point. The bands here are red and near-infrared, in that order. Convert the raw digital numbers (DN) using the product metadata before interpreting reflectance.
+- `clear-only` retains valid pixels classified as clear. Keep the gaps marked by `null` and `valid=false`.
+
+<details>
+<summary>Read a masked 10 × 10 pixel window from a Basemap archive</summary>
+
+This reads the first band of the first indexed record. Each Zarr store contains one observation with arrays shaped `(1, y, x)`. Match the product, Quad and grid across dates as described in the [Basemap guide](docs/guides/basemaps.md).
+
+```python
+from pathlib import Path
+import zarr
+from psgrits.basemap_archive import records
+
+root = Path("local-data/basemaps")
+row = records(root)[0]
+group = zarr.open_group(str(root / row["store_path"]), mode="r")
+window = (0, slice(0, 10), slice(0, 10))
+values = group["image/band_1"][window]
+valid = group["image/mask_1"][window] > 0
+print(row["mosaic_id"], row["quad_id"], values[valid])
+```
+
+</details>
+
+### Using a coding agent
+
+Install `psgrits`, configure local credentials and allow the agent to run local commands. For a search only, try this prompt.
+
+> Follow the [download skill](.agents/skills/ps-grits-stand-downloads/SKILL.md) and search the PSScene windows in `config/local/my_area/`. List candidate scenes by date with intersection flags and scene cloud cover. Flag unknown values and give me the path to the candidate table. Do not order or download imagery.
+
+## Documentation and licensing
+
+- [Storage and legacy monthly archives](docs/README.md) · [Basemap](docs/guides/basemaps.md) · [PSScene](docs/guides/scenes.md) · [Grid and reader](docs/guides/scene_cube.md)
+- [Colour and alignment](docs/guides/visualization.md) · [ROI and animation workflow](.agents/skills/ps-grits-roi-visual-delivery/SKILL.md). The examples use project scripts. There is no general GUI launcher.
+- [Source version 0.1.0](pyproject.toml) · [Testing and publication](docs/development/publication.md) · [Apache-2.0 software license](LICENSE). Planet's terms govern imagery use and redistribution.
+
+<details>
+<summary>Offline tests</summary>
 
 ```sh
 python -m unittest discover -s tests -v
 python tooling/check_pipeline.py
 ```
-
-<details>
-<summary>Logo legend</summary>
-
-The tiled grid represents Basemap, stacked imagery represents PSScene, and the orange orbit represents satellite observations.
 
 </details>
