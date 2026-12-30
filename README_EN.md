@@ -18,7 +18,7 @@
 
 ---
 
-🛰️ **[PS-GRiTS](https://github.com/ottoKae/PS-GRiTS)** is part of [GRiTS Data Cubes](https://github.com/ottoKae#-grits-data-cubes). Use [PSScene](#download-planetscope-scenes) for individual acquisitions or [Basemap](#download-basemap-mosaics) for periodic mosaics.
+🛰️ **[PS-GRiTS](https://github.com/ottoKae/PS-GRiTS)** is part of [GRiTS Data Cubes](https://github.com/ottoKae/GRiTS-Resolver). Use [PSScene](#download-planetscope-scenes) for individual acquisitions or [Basemap](#download-basemap-mosaics) for periodic mosaics.
 
 🔑 Search with a [Planet account](https://www.planet.com/) and API key. Access and quota depend on your account.<br>
 📦 Preview downloads, then reuse local imagery by area and date.<br>
