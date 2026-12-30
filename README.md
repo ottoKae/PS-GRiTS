@@ -18,7 +18,7 @@
 
 ---
 
-🛰️ **[PS-GRiTS](https://github.com/ottoKae/PS-GRiTS)** 属于 [GRiTS Data Cubes](https://github.com/ottoKae#-grits-data-cubes) 系列。看单次拍摄选 [PSScene](#下载-planetscope-逐景影像)，比较多期合成选 [Basemap](#下载-basemap-合成影像)。
+🛰️ **[PS-GRiTS](https://github.com/ottoKae/PS-GRiTS)** 属于 [GRiTS Data Cubes](https://github.com/ottoKae/GRiTS-Resolver/blob/main/README.zh-CN.md) 系列。看单次拍摄选 [PSScene](#下载-planetscope-逐景影像)，比较多期合成选 [Basemap](#下载-basemap-合成影像)。
 
 🔑 在线检索需要 [Planet 账户](https://www.planet.com/) 和 API key。下载范围与额度取决于账户授权。<br>
 📦 先预演再下载，按区域和日期复用本地影像。<br>
