@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.12+"></a>
   <a href="#快速开始"><img src="https://img.shields.io/badge/CLI-psgrits-FE7402" alt="psgrits CLI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Apache--2.0-237C73" alt="Apache-2.0 软件许可"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GRiTS%20NC%201.0-226476" alt="GRiTS 非商业软件许可 1.0"></a>
 </p>
 <p align="center">
   <a href="#选择产品"><img src="https://img.shields.io/badge/Planet-Basemap%20%2F%20PSScene-042566" alt="Planet Basemap / PSScene"></a>
@@ -338,9 +338,11 @@ print(row["mosaic_id"], row["quad_id"], values[valid])
 
 ## 文档与许可
 
+**[GRiTS 非商业软件许可 1.0](LICENSE)**　自有代码从本版（`0.1.1`）起免费用于非商业科研、教学和个人项目。**禁止商用及有偿交付**，包括高校承接的有偿委托项目、企业内部商业运营和收费 API。旧版及第三方材料保留原有条款。
+
 - [存储结构与旧版月度库](docs/README.md) · [Basemap](docs/guides/basemaps.md) · [PSScene](docs/guides/scenes.md) · [格网与读取](docs/guides/scene_cube.md)
 - [配色与几何对齐](docs/guides/visualization.md) · [选区与动画工作流](.agents/skills/ps-grits-roi-visual-delivery/SKILL.md)。案例通过项目脚本制作，目前没有通用 GUI 启动命令。
-- [源码版本 0.1.0](pyproject.toml) · [测试与发布范围](docs/development/publication.md) · [Apache-2.0 软件许可](LICENSE)。影像的使用与再分发遵循 Planet 授权。
+- [源码版本 0.1.1](pyproject.toml) · [测试与发布范围](docs/development/publication.md)。影像的使用与再分发遵循 Planet 授权。
 
 <details>
 <summary>离线测试</summary>

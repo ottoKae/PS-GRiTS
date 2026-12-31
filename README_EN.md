@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.12+"></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/CLI-psgrits-FE7402" alt="psgrits CLI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Apache--2.0-237C73" alt="Apache-2.0 software license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GRiTS%20NC%201.0-226476" alt="GRiTS Noncommercial Software License 1.0"></a>
 </p>
 <p align="center">
   <a href="#choose-a-product"><img src="https://img.shields.io/badge/Planet-Basemap%20%2F%20PSScene-042566" alt="Planet Basemap / PSScene"></a>
@@ -338,9 +338,11 @@ Install `psgrits`, configure local credentials and allow the agent to run local 
 
 ## Documentation and licensing
 
+**[GRiTS Noncommercial Software License 1.0](LICENSE)**　Starting with `0.1.1`, project-owned code is free for noncommercial research, teaching and personal projects. **Commercial use and paid delivery are prohibited**, including paid client work by universities, internal business use and paid APIs. Earlier versions and third-party materials retain their original terms.
+
 - [Storage and legacy monthly archives](docs/README.md) · [Basemap](docs/guides/basemaps.md) · [PSScene](docs/guides/scenes.md) · [Grid and reader](docs/guides/scene_cube.md)
 - [Colour and alignment](docs/guides/visualization.md) · [ROI and animation workflow](.agents/skills/ps-grits-roi-visual-delivery/SKILL.md). The examples use project scripts. There is no general GUI launcher.
-- [Source version 0.1.0](pyproject.toml) · [Testing and publication](docs/development/publication.md) · [Apache-2.0 software license](LICENSE). Planet's terms govern imagery use and redistribution.
+- [Source version 0.1.1](pyproject.toml) · [Testing and publication](docs/development/publication.md). Planet's terms govern imagery use and redistribution.
 
 <details>
 <summary>Offline tests</summary>
